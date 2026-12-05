@@ -1,4 +1,4 @@
-const APP_DATA_SECTIONS = {
+const APP_DATA_SECTIONS = { 
   members: { sheet: '앱데이터_회원', fields: ['members'] },
   attendance: { sheet: '앱데이터_출석', fields: ['attendedIds', 'virtualGuests'] },
   courtSettings: { sheet: '앱데이터_코트설정', fields: ['courtCount', 'roundCount', 'courts'] },
