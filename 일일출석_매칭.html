@@ -1,0 +1,3085 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0f766e" />
+  <title>탕정클럽 일일 출석</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+      color: #172033;
+      background: #f1f5f9;
+      font-synthesis: none;
+    }
+
+    * { box-sizing: border-box; }
+
+    body { margin: 0; min-width: 320px; }
+
+    header {
+      padding: 22px max(18px, calc((100% - 1120px) / 2));
+      color: #fff;
+      background: linear-gradient(120deg, #0f766e, #0e7490);
+    }
+
+    header h1 { margin: 0; font-size: clamp(1.35rem, 3vw, 1.8rem); }
+    header p { margin: 7px 0 0; color: #d7f3f0; font-size: 0.94rem; }
+
+    main { width: min(1120px, calc(100% - 28px)); margin: 20px auto 48px; }
+
+    .card {
+      margin-bottom: 16px;
+      padding: 18px;
+      border: 1px solid #dbe3ec;
+      border-radius: 14px;
+      background: #fff;
+      box-shadow: 0 5px 18px rgb(15 23 42 / 4%);
+    }
+
+    .tabs {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      display: flex;
+      flex-wrap: nowrap;
+      gap: 8px;
+      overflow-x: auto;
+      overflow-y: hidden;
+      margin-bottom: 16px;
+      padding: 6px 0;
+      background: #f1f5f9;
+      scrollbar-width: none;
+    }
+    .tabs::-webkit-scrollbar { display: none; }
+
+    .tab-button, .button {
+      min-height: 40px;
+      border: 1px solid #cbd5e1;
+      border-radius: 9px;
+      padding: 8px 13px;
+      background: #fff;
+      color: #334155;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .tab-button { flex: 0 0 auto; white-space: nowrap; }
+
+    .tab-button.active {
+      border-color: #0f766e;
+      background: #0f766e;
+      color: #fff;
+    }
+
+    .button-primary {
+      border-color: #0f766e;
+      background: #0f766e;
+      color: #fff;
+    }
+    .button-danger { border-color: #dc2626; background: #fff; color: #b91c1c; }
+
+    .button:disabled { cursor: wait; opacity: 0.62; }
+    .tab-panel[hidden] { display: none; }
+
+    .sync-bar, .toolbar, .filter-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .toolbar { gap: 8px; }
+
+    .sync-bar {
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 16px;
+    }
+
+    .sync-info { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .refresh-badge {
+      display: inline-block;
+      border: 1px solid #bae6fd;
+      border-radius: 999px;
+      padding: 5px 9px;
+      background: #f0f9ff;
+      color: #075985;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+
+    input, select {
+      min-height: 40px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 8px 10px;
+      background: #fff;
+      color: #172033;
+      font: inherit;
+    }
+
+    .status-line {
+      min-height: 22px;
+      color: #475569;
+      font-size: 0.86rem;
+    }
+
+    .status-line.error { color: #b91c1c; }
+    .status-line.success { color: #047857; }
+
+    .sync-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+      display: grid;
+      place-items: center;
+      padding: 18px;
+      background: rgb(15 23 42 / 42%);
+    }
+    .sync-overlay[hidden] { display: none; }
+    .sync-overlay-card {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      width: min(340px, 100%);
+      border-radius: 14px;
+      padding: 20px;
+      background: #fff;
+      box-shadow: 0 16px 40px rgb(15 23 42 / 24%);
+    }
+    .sync-spinner {
+      flex: 0 0 28px;
+      width: 28px;
+      height: 28px;
+      border: 3px solid #ccfbf1;
+      border-top-color: #0f766e;
+      border-radius: 50%;
+      animation: sync-spin 800ms linear infinite;
+    }
+    .sync-overlay-title { font-weight: 800; }
+    .sync-overlay-message { margin-top: 3px; color: #64748b; font-size: 0.86rem; }
+    @keyframes sync-spin { to { transform: rotate(360deg); } }
+
+    .section-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .section-heading p { margin: 5px 0 0; color: #64748b; font-size: 0.9rem; }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .stat {
+      padding: 12px;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      background: #f8fafc;
+      text-align: center;
+    }
+
+    .stat strong { display: block; font-size: 1.35rem; }
+    .stat span { color: #64748b; font-size: 0.82rem; }
+    .stat.attended strong { color: #047857; }
+
+    .filter-row { margin-bottom: 14px; }
+    #searchInput { flex: 1 1 220px; }
+    #attendanceFilter { min-width: 130px; }
+
+    .member-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
+      gap: 10px;
+    }
+
+    .member-chip {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      border: 2px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 10px 12px;
+      background: #fff;
+      transition: 120ms;
+    }
+
+    .member-chip.checked { border-color: #1e40af; background: #eff6ff; }
+    .member-chip.allocation-paused { border-color: #d97706; background: #fffbeb; }
+    .allocation-pause-button { align-self: flex-start; min-height: 30px; border: 1px solid #d97706; border-radius: 7px; padding: 4px 9px; background: #fff; color: #92400e; font: inherit; font-size: 0.75rem; font-weight: 800; cursor: pointer; }
+    .allocation-pause-button.is-paused { border-color: #0f766e; color: #0f766e; }
+    .allocation-pause-button:disabled { cursor: wait; opacity: 0.6; }
+    .member-chip.guest-chip { border-style: dashed; }
+    .member-chip.guest-chip.checked { border-color: #d97706; background: #fffbeb; }
+    .member-select {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      width: 100%;
+      border: 0;
+      padding: 0;
+      background: transparent;
+      color: inherit;
+      text-align: left;
+      font: inherit;
+      cursor: pointer;
+    }
+    .member-select:disabled { cursor: default; opacity: 1; }
+    .member-select:focus-visible, .guest-remove:focus-visible, .button:focus-visible, .tab-button:focus-visible {
+      outline: 3px solid #5eead4;
+      outline-offset: 2px;
+    }
+
+    .chip-top, .chip-sub {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+    .chip-top { font-weight: 700; }
+    .chip-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .chip-badges { display: flex; flex: 0 0 auto; gap: 4px; }
+    .badge {
+      display: inline-block;
+      border-radius: 6px;
+      padding: 2px 8px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .badge-m { background: #dbeafe; color: #1e40af; }
+    .badge-f { background: #fce7f3; color: #9d174d; }
+    .badge-guest { background: #fef3c7; color: #92400e; }
+    .badge-score { background: #e2e8f0; color: #1e293b; }
+    .chip-sub { color: #64748b; font-size: 0.8rem; }
+    .chip-info-text { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .attendance-state { flex: 0 0 auto; color: #475569; font-size: 0.75rem; font-weight: 800; }
+    .member-chip.checked .attendance-state { color: #1e40af; }
+    .member-details {
+      display: block;
+      color: #64748b;
+      font-size: 0.75rem;
+      line-height: 1.45;
+      overflow-wrap: anywhere;
+    }
+    .member-details-line { display: block; }
+    .guest-remove {
+      align-self: flex-end;
+      border: 1px solid #fecaca;
+      border-radius: 7px;
+      padding: 5px 7px;
+      background: #fff;
+      color: #b91c1c;
+      font: inherit;
+      font-size: 0.75rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .guest-remove:disabled { cursor: wait; opacity: 0.6; }
+
+    .guest-dialog {
+      width: min(460px, calc(100% - 28px));
+      border: 0;
+      border-radius: 14px;
+      padding: 22px;
+      color: #172033;
+      box-shadow: 0 18px 50px rgb(15 23 42 / 25%);
+    }
+    .guest-dialog::backdrop { background: rgb(15 23 42 / 48%); }
+    .guest-dialog h2 { margin: 0 0 8px; font-size: 1.2rem; }
+    .guest-dialog p { margin: 0 0 16px; color: #64748b; font-size: 0.9rem; }
+    .guest-fields { display: grid; grid-template-columns: 1fr; gap: 10px; }
+    .guest-fields label { display: grid; gap: 5px; font-size: 0.84rem; font-weight: 700; }
+    .guest-fields select { width: 100%; }
+    .guest-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+
+    .empty-state {
+      grid-column: 1 / -1;
+      padding: 34px 16px;
+      border: 1px dashed #cbd5e1;
+      border-radius: 11px;
+      color: #64748b;
+      text-align: center;
+    }
+
+    .notice {
+      margin-top: 14px;
+      color: #64748b;
+      font-size: 0.82rem;
+      line-height: 1.5;
+    }
+
+    .bracket-design { max-width: 760px; margin: 0 auto; }
+    .bracket-heading {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .bracket-heading h2 { margin: 0; font-size: 1.2rem; }
+    .bracket-heading p { margin: 5px 0 0; color: #64748b; font-size: 0.88rem; }
+    .court-selection-control { flex: 0 0 auto; margin: 0; border: 0; padding: 0; }
+    .court-selection-control legend { padding: 0; font-size: 0.86rem; font-weight: 700; }
+    .court-checkboxes { display: flex; gap: 10px; margin-top: 6px; }
+    .court-checkbox {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .court-checkbox input { min-height: 0; width: 18px; height: 18px; margin: 0; accent-color: #0f766e; }
+    .court-checkbox input:disabled { cursor: wait; }
+    .preview-label {
+      flex: 0 0 auto;
+      border-radius: 999px;
+      padding: 5px 10px;
+      background: #e0f2fe;
+      color: #075985;
+      font-size: 0.76rem;
+      font-weight: 800;
+    }
+    .bracket-preview-note {
+      margin-bottom: 16px;
+      border: 1px solid #bae6fd;
+      border-radius: 9px;
+      padding: 10px 12px;
+      background: #f0f9ff;
+      color: #075985;
+      font-size: 0.82rem;
+    }
+    .game-group { margin-top: 20px; }
+    .game-group h3 { margin: 0 0 9px; color: #334155; font-size: 0.92rem; }
+    .game-list { display: grid; grid-template-columns: 1fr; gap: 10px; }
+    .past-game-scroll { max-height: 200px; overflow-y: auto; padding-right: 4px; }
+    .game-navigation { display: flex; }
+    .game-navigation-prev { margin-bottom: 12px; }
+    .game-navigation .button { width: 100%; }
+    .game-navigation .button:disabled { cursor: not-allowed; opacity: 0.5; }
+    .game-slot-actions { margin-top: 10px; }
+    .game-slot-actions .button { width: 100%; }
+    .game-result-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .game-result-actions .button { width: 100%; }
+    .team-a-win { border-color: #2563eb; background: #eff6ff; color: #1d4ed8; }
+    .team-b-win { border-color: #ea580c; background: #fff7ed; color: #c2410c; }
+    .game-slot-actions.challenge-actions { display: flex; justify-content: flex-end; }
+    .game-slot-actions .challenge-button { width: auto; min-height: 30px; padding: 4px 10px; font-size: 0.76rem; }
+    .game-slot {
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 13px 15px;
+      background: #fff;
+    }
+    .game-slot.current {
+      border: 2px solid #0f766e;
+      background: #f0fdfa;
+      box-shadow: 0 4px 14px rgb(15 118 110 / 10%);
+    }
+    .game-slot.waiting { background: #f8fafc; }
+    .game-slot-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .game-slot-title { font-weight: 800; }
+    .game-slot-number { margin-left: 7px; color: #64748b; font-size: 0.8rem; font-weight: 600; }
+    .game-status {
+      border-radius: 999px;
+      padding: 3px 9px;
+      background: #e2e8f0;
+      color: #475569;
+      font-size: 0.74rem;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+    .game-status.current-status { background: #ccfbf1; color: #0f766e; }
+    .game-status.waiting-status { background: #f1f5f9; color: #64748b; }
+    .game-status.closing-status { background: #fef3c7; color: #92400e; }
+    .game-teams { display: grid; grid-template-columns: 1fr; gap: 6px; }
+    .game-team {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 38px;
+      border-radius: 8px;
+      padding: 7px 10px;
+      background: #f8fafc;
+      font-size: 0.88rem;
+    }
+    .game-team-label {
+      flex: 0 0 44px;
+      color: #64748b;
+      font-size: 0.76rem;
+      font-weight: 800;
+    }
+    .game-player-names {
+      flex: 1 1 auto;
+      min-width: 0;
+      white-space: pre-line;
+      overflow-wrap: anywhere;
+      line-height: 1.5;
+    }
+    .game-vs { color: #94a3b8; font-size: 0.72rem; font-weight: 800; text-align: center; }
+    .game-score {
+      margin-top: 9px;
+      color: #475569;
+      font-size: 0.8rem;
+      font-weight: 800;
+      text-align: right;
+    }
+    .win-rate-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .win-rate-controls select { min-width: min(280px, 100%); }
+    .win-rate-summary { margin: 8px 0 14px; color: #64748b; font-size: 0.84rem; }
+    .win-rate-list { display: grid; gap: 8px; }
+    .win-rate-row { display: grid; grid-template-columns: minmax(110px, 1fr) minmax(110px, 2fr) auto; align-items: center; gap: 12px; border: 1px solid #dbe3ec; border-radius: 9px; padding: 10px 12px; }
+    .win-rate-partner { font-weight: 800; }
+    .win-rate-bar { height: 9px; overflow: hidden; border-radius: 999px; background: #e2e8f0; }
+    .win-rate-bar > span { display: block; height: 100%; border-radius: inherit; background: #0f766e; }
+    .win-rate-value { min-width: 95px; color: #334155; font-size: 0.82rem; font-weight: 800; text-align: right; white-space: nowrap; }
+    .manual-game-panel { margin: 14px 0 18px; border: 1px solid #cbd5e1; border-radius: 10px; padding: 14px; background: #f8fafc; }
+    .manual-game-heading { margin: 0 0 5px; font-size: 0.96rem; }
+    .manual-game-help, .manual-game-status, .manual-partner-notice { margin: 5px 0 10px; color: #64748b; font-size: 0.82rem; }
+    .manual-priority-notice { margin: 10px 0; border: 1px solid #fbbf24; border-radius: 8px; padding: 9px 10px; background: #fffbeb; color: #92400e; font-size: 0.82rem; font-weight: 700; line-height: 1.45; }
+    .manual-count-field { display: grid; grid-template-columns: minmax(110px, 150px) minmax(170px, 260px); align-items: center; gap: 8px; margin: 10px 0; }
+    .manual-count-field label { color: #475569; font-size: 0.8rem; font-weight: 700; }
+    .manual-player-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+    .manual-player-field, .manual-partner-field { display: grid; gap: 4px; min-width: 0; }
+    .manual-player-field label, .manual-partner-field label { color: #475569; font-size: 0.78rem; font-weight: 700; }
+    .manual-player-field select, .manual-partner-field select { width: 100%; min-width: 0; }
+    .manual-partner-settings { display: flex; align-items: flex-start; flex-wrap: wrap; gap: 12px; margin-top: 12px; border: 1px solid #dbe3ec; border-radius: 8px; padding: 10px; background: #fff; }
+    .manual-partner-settings legend { padding: 0 4px; color: #334155; font-size: 0.82rem; font-weight: 800; }
+    .manual-partner-enable, .manual-partner-scope { display: inline-flex; align-items: center; gap: 6px; color: #334155; font-size: 0.8rem; font-weight: 700; }
+    .manual-partner-enable input, .manual-partner-scope input { width: 16px; min-height: 16px; height: 16px; margin: 0; accent-color: #0f766e; }
+    .manual-partner-body { display: grid; grid-template-columns: repeat(2, minmax(130px, 1fr)); gap: 8px; flex: 1 1 280px; }
+    .manual-partner-scope-row { display: flex; grid-column: 1 / -1; flex-wrap: wrap; gap: 12px; }
+    .manual-game-actions { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+    .manual-game-status { margin: 0; }
+    .manual-game-status.error { color: #b91c1c; }
+    .manual-game-status.success { color: #047857; }
+
+    .monthly-table-wrap {
+      max-height: 70vh;
+      overflow: auto;
+      border: 1px solid #cbd5e1;
+      border-radius: 9px;
+    }
+
+    .monthly-table {
+      width: max-content;
+      min-width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      font-size: 0.82rem;
+    }
+
+    .monthly-table th, .monthly-table td {
+      min-width: 48px;
+      height: 42px;
+      border-right: 1px solid #e2e8f0;
+      border-bottom: 1px solid #e2e8f0;
+      padding: 5px;
+      background: #fff;
+      text-align: center;
+      white-space: pre-line;
+    }
+
+    .monthly-table thead th {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      background: #f1f5f9;
+      color: #334155;
+      font-weight: 800;
+    }
+
+    .monthly-table .name-column {
+      position: sticky;
+      left: 0;
+      z-index: 1;
+      min-width: 130px;
+      padding: 8px 10px;
+      background: #fff;
+      text-align: left;
+      white-space: nowrap;
+    }
+
+    .monthly-table thead .name-column {
+      z-index: 3;
+      background: #e2e8f0;
+    }
+
+    .monthly-table .today-column { background: #f0f9ff; }
+    .monthly-table td.attended { background: #ecfdf5; color: #047857; font-weight: 900; }
+    .monthly-table td.attended.today-column { background: #d1fae5; }
+    .monthly-table small { display: block; color: #475569; font-size: 0.68rem; font-weight: 500; }
+    .monthly-empty { padding: 30px 14px; color: #64748b; text-align: center; }
+
+    .matchup-controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .matchup-controls label { font-weight: 700; }
+    #matchupMemberSelect { min-width: 190px; }
+    .matchup-legend { display: flex; gap: 14px; flex-wrap: wrap; margin: 14px 0; color: #475569; font-size: 0.84rem; }
+    .matchup-legend span { display: inline-flex; align-items: center; gap: 6px; }
+    .matchup-dot { width: 10px; height: 10px; border-radius: 50%; }
+    .matchup-dot.partner { background: #0f766e; }
+    .matchup-dot.opponent { background: #d97706; }
+    .matchup-scroll { overflow-x: auto; border: 1px solid #dbe3ec; border-radius: 10px; background: #fff; }
+    .matchup-stage {
+      position: relative;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(70px, 1.4fr) minmax(0, 1fr);
+      padding: 12px 4px;
+      isolation: isolate;
+    }
+    .matchup-person-column { display: grid; grid-auto-rows: 64px; }
+    .matchup-person-column.left { grid-column: 1; }
+    .matchup-person-column.right { grid-column: 3; }
+    .matchup-person {
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 0;
+      padding: 4px;
+      color: #172033;
+      font-size: 0.82rem;
+      font-weight: 800;
+      text-align: center;
+      overflow-wrap: anywhere;
+    }
+    .matchup-person span { max-width: 100%; border: 1px solid #cbd5e1; border-radius: 8px; padding: 5px 7px; background: #fff; }
+    .matchup-person.selected span { border-color: #0f766e; background: #f0fdfa; color: #0f766e; }
+    .matchup-svg { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+    .matchup-empty { padding: 28px 12px; color: #64748b; text-align: center; }
+    .matchup-summary { margin-top: 10px; color: #64748b; font-size: 0.82rem; }
+    .matchup-delete-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; margin-top: 12px; }
+    .matchup-delete-status { color: #64748b; font-size: 0.8rem; }
+    .matchup-radial-stage { position: relative; width: 100%; max-width: 600px; min-width: 280px; aspect-ratio: 1; margin: 0 auto; }
+    .matchup-radial-svg { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; pointer-events: none; }
+    .matchup-radial-person {
+      position: absolute;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 108px;
+      min-height: 48px;
+      transform: translate(-50%, -50%);
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 5px 7px;
+      background: #fff;
+      color: #172033;
+      font-size: 0.72rem;
+      font-weight: 800;
+      line-height: 1.3;
+      text-align: center;
+      overflow-wrap: anywhere;
+    }
+    .matchup-radial-person.center { width: 124px; min-height: 56px; border: 2px solid #0f766e; background: #f0fdfa; color: #0f766e; }
+    .matchup-radial-label {
+      position: absolute;
+      z-index: 2;
+      max-width: min(180px, 42%);
+      transform: translate(-50%, -50%);
+      border: 1px solid #cbd5e1;
+      border-radius: 7px;
+      padding: 3px 5px;
+      background: #fff;
+      font-size: 0.64rem;
+      font-weight: 800;
+      line-height: 1.25;
+      text-align: center;
+      overflow-wrap: anywhere;
+    }
+    .matchup-mobile-list { display: grid; gap: 8px; padding: 10px; }
+    .matchup-mobile-center {
+      margin-bottom: 4px;
+      border: 2px solid #0f766e;
+      border-radius: 10px;
+      padding: 10px;
+      background: #f0fdfa;
+      color: #0f766e;
+      font-weight: 800;
+      text-align: center;
+      overflow-wrap: anywhere;
+    }
+    .matchup-mobile-row {
+      display: grid;
+      gap: 7px;
+      min-width: 0;
+      border: 1px solid #dbe3ec;
+      border-radius: 9px;
+      padding: 9px 10px;
+      background: #fff;
+    }
+    .matchup-mobile-pair { display: flex; align-items: flex-start; gap: 7px; font-size: 0.83rem; font-weight: 800; }
+    .matchup-mobile-person { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; }
+    .matchup-mobile-link { flex: 0 0 auto; color: #94a3b8; }
+    .matchup-mobile-labels { display: flex; flex-wrap: wrap; gap: 5px; }
+    .matchup-mobile-tag {
+      display: inline-block;
+      max-width: 100%;
+      border-radius: 999px;
+      padding: 4px 8px;
+      background: #f1f5f9;
+      color: #334155;
+      font-size: 0.72rem;
+      font-weight: 700;
+      overflow-wrap: anywhere;
+    }
+    .matchup-mobile-tag.partner { background: #ccfbf1; color: #0f766e; }
+    .matchup-mobile-tag.opponent { background: #fef3c7; color: #92400e; }
+    .matchup-mobile-none { color: #94a3b8; font-size: 0.76rem; }
+    .matchup-mobile-hint { display: none; margin: 0 0 8px; color: #64748b; font-size: 0.76rem; }
+
+    @media (max-width: 560px) {
+      header { padding: 18px 16px; }
+      main { width: calc(100% - 20px); margin-top: 12px; }
+      .card { padding: 14px; }
+      .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+      .stat { padding: 10px 6px; }
+      .member-grid { grid-template-columns: 1fr; }
+      .tabs { gap: 4px; }
+      .tab-button { min-height: 36px; padding: 6px 8px; font-size: 0.76rem; }
+      .sync-bar > .button { width: 100%; }
+      .sync-info { width: 100%; min-width: 0; flex-wrap: nowrap; justify-content: space-between; gap: 6px; }
+      .sync-info .status-line { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.78rem; }
+      .sync-info .refresh-badge { flex: 0 0 auto; padding: 4px 6px; font-size: 0.68rem; white-space: nowrap; }
+      #addGuestButton { width: 100%; }
+      .bracket-heading { flex-direction: column; }
+      .court-selection-control { width: 100%; }
+      .manual-player-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .manual-count-field { grid-template-columns: 1fr; gap: 4px; }
+      .manual-game-actions { align-items: stretch; flex-direction: column; }
+      .manual-game-actions .button { width: 100%; }
+      .game-result-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .game-result-actions .button { padding: 7px 6px; font-size: 0.82rem; }
+      .matchup-delete-actions .button { width: 100%; }
+      .win-rate-row { grid-template-columns: 1fr auto; gap: 7px 10px; }
+      .win-rate-bar { grid-column: 1 / -1; grid-row: 2; }
+      .win-rate-value { min-width: 0; }
+      .matchup-radial-person { width: 82px; font-size: 0.65rem; }
+      .matchup-radial-person.center { width: 104px; }
+      .matchup-mobile-hint { display: block; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🏸 탕정클럽 일일 출석</h1>
+    <p>출석 체크와 해제 내용은 바로 저장되고, 다른 기기와 1분마다 동기화됩니다.</p>
+  </header>
+
+  <main>
+    <nav class="tabs" aria-label="메뉴">
+      <button class="tab-button active" type="button" data-tab="attendance">✅ 출석 / 해제</button>
+      <button class="tab-button" type="button" data-tab="bracket">🏸 대진표</button>
+      <button class="tab-button" type="button" data-tab="matchups">🤝 매칭결과</button>
+      <button class="tab-button" type="button" data-tab="winrates">🏆 승률 조합</button>
+      <button class="tab-button" type="button" data-tab="records">📅 출석 기록</button>
+    </nav>
+
+    <div class="sync-bar card" aria-live="polite">
+      <div class="sync-info">
+        <span id="syncStatus" class="status-line" role="status">출석 정보에 자동 연결합니다.</span>
+        <span id="lastRefreshTimeBadge" class="refresh-badge">🕒 자동갱신: 대기 중</span>
+      </div>
+      <button id="refreshButton" class="button" type="button">↻ 지금 새로고침</button>
+    </div>
+
+    <section id="attendancePanel" class="tab-panel">
+      <div class="card">
+        <div class="section-heading">
+          <div>
+            <h2>출석 / 해제</h2>
+            <p>정회원·준회원 카드를 눌러 출석 상태를 바꾸고, 대타는 가상 게스트로 추가하세요.</p>
+          </div>
+          <div class="toolbar">
+            <label for="attendanceDate">날짜</label>
+            <input id="attendanceDate" type="date" />
+            <button id="addGuestButton" class="button button-primary" type="button">+ 가상 게스트(대타) 추가</button>
+          </div>
+        </div>
+
+        <div class="stats" aria-live="polite">
+          <div class="stat"><strong id="totalCount">0</strong><span>대상 인원</span></div>
+          <div class="stat attended"><strong id="attendedCount">0</strong><span>출석</span></div>
+          <div class="stat"><strong id="absentCount">0</strong><span>미출석</span></div>
+          <div class="stat"><strong id="guestCount">0</strong><span>가상 게스트</span></div>
+        </div>
+
+        <div class="filter-row">
+          <input id="searchInput" type="search" placeholder="회원 이름 검색" aria-label="회원 이름 검색" />
+          <select id="attendanceFilter" aria-label="출석 상태 필터">
+            <option value="all">전체 회원</option>
+            <option value="attended">출석만</option>
+            <option value="absent">미출석만</option>
+          </select>
+        </div>
+
+        <div id="memberList" class="member-grid" aria-live="polite"></div>
+        <p class="notice">출석 수정과 가상 게스트 추가·삭제는 오늘 날짜만 가능합니다. 게임 수는 완료된 대진을 기준으로 집계합니다.</p>
+      </div>
+    </section>
+
+    <section id="bracketPanel" class="tab-panel" hidden>
+      <div class="card">
+        <div class="bracket-design">
+          <div class="bracket-heading">
+            <div>
+              <h2>선택한 날짜의 대진표</h2>
+              <p>선택한 코트에 출석자를 배정하고, 출석 시간과 게임 수를 고려합니다.</p>
+            </div>
+            <div class="toolbar">
+              <label for="bracketDate">날짜</label>
+              <input id="bracketDate" type="date" />
+            </div>
+            <fieldset class="court-selection-control">
+              <legend>운영 코트 (최소 1개 선택)</legend>
+              <div id="gameCourtCheckboxes" class="court-checkboxes" role="group" aria-label="운영 코트 선택">
+                <label class="court-checkbox"><input type="checkbox" value="1" />1번</label>
+                <label class="court-checkbox"><input type="checkbox" value="2" />2번</label>
+                <label class="court-checkbox"><input type="checkbox" value="3" />3번</label>
+                <label class="court-checkbox"><input type="checkbox" value="4" />4번</label>
+              </div>
+            </fieldset>
+          </div>
+          <div class="bracket-preview-note">남복·여복을 우선 편성하고 혼복은 전체 대진의 약 40%를 목표로 합니다. 성별 인원이 모자라면 성별별 대기 게임으로 두고, 추가 출석 시 대기 대진을 다시 맞춥니다. 같은 시간대의 코트와 대기 게임에는 선수를 중복 배정하지 않고, 최근 선택한 코트 수만큼의 완료 게임 참가자는 우선 쉬게 합니다. 선택 해제한 코트의 진행 경기는 완료까지 표시되며, 완료 후 해당 코트에는 새 게임을 배정하지 않습니다.</div>
+
+          <section class="game-group" aria-labelledby="pastGamesHeading">
+            <h3 id="pastGamesHeading">지난 게임</h3>
+            <div id="pastGameList" class="game-list past-game-scroll"></div>
+          </section>
+
+          <section id="upcomingGamesSection" class="game-group" aria-labelledby="upcomingGamesHeading">
+            <div class="game-navigation game-navigation-prev">
+              <button id="previousGameButton" class="button" type="button">↑ 이전게임 돌리기</button>
+            </div>
+            <div id="currentGameList" class="game-list"></div>
+            <div id="waitingGameList" class="game-list"></div>
+          </section>
+
+          <section id="manualGameSection" class="manual-game-panel" aria-labelledby="manualGameHeading">
+            <h3 id="manualGameHeading" class="manual-game-heading">다음 대진에 넣을 선수</h3>
+            <p class="manual-game-help">두 명 또는 네 명을 선택해 다음 대진에 우선 배정할 수 있습니다. 기존 진행·대기 게임에 배정된 선수는 해당 게임이 끝난 뒤 편성됩니다.</p>
+            <div id="manualPriorityNotice" class="manual-priority-notice" role="status" aria-live="polite" hidden></div>
+            <div class="manual-count-field"><label for="manualPlayerCount">우선 배정 인원</label><select id="manualPlayerCount"><option value="4" selected>4명 지정</option><option value="2">2명 지정 (파트너로 편성)</option></select></div>
+            <div class="manual-player-grid">
+              <div class="manual-player-field"><label for="manualPlayer1">선수 1</label><select id="manualPlayer1"><option value="">출석자 선택</option></select></div>
+              <div class="manual-player-field"><label for="manualPlayer2">선수 2</label><select id="manualPlayer2"><option value="">출석자 선택</option></select></div>
+              <div class="manual-player-field"><label for="manualPlayer3">선수 3</label><select id="manualPlayer3"><option value="">출석자 선택</option></select></div>
+              <div class="manual-player-field"><label for="manualPlayer4">선수 4</label><select id="manualPlayer4"><option value="">출석자 선택</option></select></div>
+            </div>
+            <fieldset class="manual-partner-settings">
+              <legend>파트너 지정 (선택)</legend>
+              <label class="manual-partner-enable"><input id="enableManualPartners" type="checkbox" /> 선택한 두 명을 파트너로 지정</label>
+              <div id="manualPartnerBody" class="manual-partner-body" hidden>
+                <div class="manual-partner-field"><label for="manualPartner1">파트너 1</label><select id="manualPartner1"><option value="">선수 선택</option></select></div>
+                <div class="manual-partner-field"><label for="manualPartner2">파트너 2</label><select id="manualPartner2"><option value="">선수 선택</option></select></div>
+                <div class="manual-partner-scope-row">
+                  <label class="manual-partner-scope"><input type="radio" name="manualPartnerScope" value="once" checked /> 1회성</label>
+                  <label class="manual-partner-scope"><input type="radio" name="manualPartnerScope" value="today" /> 금일 계속 파트너</label>
+                </div>
+              </div>
+            </fieldset>
+            <div id="manualPartnerNotice" class="manual-partner-notice" hidden></div>
+            <div class="manual-game-actions">
+              <button id="applyManualGameButton" class="button button-primary" type="button">선택한 선수 반영</button>
+              <p id="manualGameStatus" class="manual-game-status" role="status" aria-live="polite"></p>
+            </div>
+          </section>
+        </div>
+      </div>
+    </section>
+
+    <section id="matchupsPanel" class="tab-panel" hidden>
+      <div class="card">
+        <div class="section-heading">
+          <div>
+            <h2>매칭결과</h2>
+            <p>선택한 날짜의 출석자 사이 파트너·상대팀 관계를 게임별로 확인합니다.</p>
+          </div>
+          <div class="matchup-controls">
+            <label for="matchupDate">날짜</label>
+            <input id="matchupDate" type="date" />
+            <label for="matchupMemberSelect">사람 선택</label>
+            <select id="matchupMemberSelect" aria-label="매칭결과에서 볼 회원 선택">
+              <option value="">전체 출석자</option>
+            </select>
+          </div>
+        </div>
+        <div class="matchup-legend" aria-label="선 종류">
+          <span><i class="matchup-dot partner" aria-hidden="true"></i>파트너</span>
+          <span><i class="matchup-dot opponent" aria-hidden="true"></i>상대팀</span>
+        </div>
+        <p class="matchup-mobile-hint">스마트폰에서는 겹치지 않도록 매칭 관계를 목록으로 표시합니다.</p>
+        <div id="matchupChart" class="matchup-scroll" aria-live="polite"></div>
+        <div id="matchupSummary" class="matchup-summary"></div>
+        <div class="matchup-delete-actions">
+          <button id="deleteMatchupRecordsButton" class="button button-danger" type="button">선택한 기록 삭제</button>
+          <span id="matchupDeleteStatus" class="matchup-delete-status" role="status" aria-live="polite">완료된 게임 기록만 삭제됩니다.</span>
+        </div>
+        <p class="notice">특정 사람을 선택하면 그 사람이 참여한 완료 게임 기록을 삭제합니다. 한 게임의 기록을 삭제하면 해당 경기의 다른 선수 매칭과 승률에도 반영됩니다. 전체 출석자를 선택하면 해당 날짜의 완료 게임 기록을 모두 삭제합니다. 출석 기록은 유지됩니다.</p>
+      </div>
+    </section>
+
+    <section id="winRatesPanel" class="tab-panel" hidden>
+      <div class="card">
+        <div class="section-heading">
+          <div>
+            <h2>승률 조합</h2>
+            <p>선택한 사람의 파트너별 승리 기록을 전체 완료 게임에서 집계합니다.</p>
+          </div>
+          <div class="win-rate-controls">
+            <label for="winRateMemberSelect">사람 선택</label>
+            <select id="winRateMemberSelect" aria-label="승률을 조회할 사람 선택">
+              <option value="">사람을 선택하세요</option>
+            </select>
+          </div>
+        </div>
+        <p class="notice">승리 팀을 기록한 완료 게임만 집계합니다. 승률과 함께 경기 수를 표시해 조합별 표본을 확인할 수 있습니다.</p>
+        <div id="winRateSummary" class="win-rate-summary" role="status" aria-live="polite"></div>
+        <div id="winRateList" class="win-rate-list" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <section id="recordsPanel" class="tab-panel" hidden>
+      <div class="card">
+        <div class="section-heading">
+          <div>
+            <h2>월별 출석 기록</h2>
+            <p>회원별 출석한 날짜를 월 단위로 확인합니다.</p>
+          </div>
+          <div class="toolbar">
+            <label for="recordMonth">조회 월</label>
+            <input id="recordMonth" type="month" />
+            <button id="refreshRecordsButton" class="button" type="button">↻ 새로고침</button>
+          </div>
+        </div>
+        <div id="recordStatus" class="status-line" role="status" aria-live="polite">조회할 월을 선택해주세요.</div>
+        <div id="monthlyTableWrap" class="monthly-table-wrap" style="margin-top:12px;"></div>
+        <p class="notice">✓ 표시는 해당 날짜에 출석한 기록입니다. 1분 이내 출석 후 해제한 경우 해당 기록에서 제외됩니다.</p>
+      </div>
+    </section>
+  </main>
+
+  <div id="syncOverlay" class="sync-overlay" role="status" aria-live="assertive" aria-busy="true" hidden>
+    <div class="sync-overlay-card">
+      <span class="sync-spinner" aria-hidden="true"></span>
+      <div>
+        <div class="sync-overlay-title">갱신 중...</div>
+        <div id="syncOverlayMessage" class="sync-overlay-message">출석 정보를 동기화하고 있습니다.</div>
+      </div>
+    </div>
+  </div>
+
+  <dialog id="guestDialog" class="guest-dialog">
+    <form id="guestForm">
+      <h2>가상 게스트(대타) 추가</h2>
+      <p>대타 인원을 가상 게스트로 출석 목록에 추가합니다.</p>
+      <div class="guest-fields">
+        <label for="guestGender">성별
+          <select id="guestGender" required>
+            <option value="남">남</option>
+            <option value="여">여</option>
+          </select>
+        </label>
+        <label for="guestAge">연령대
+          <select id="guestAge" required>
+            <option value="10대">10대</option>
+            <option value="20대">20대</option>
+            <option value="30대">30대</option>
+            <option value="40대" selected>40대</option>
+            <option value="50대">50대</option>
+          </select>
+        </label>
+        <label for="guestGrade">급수 수준
+          <select id="guestGrade" required>
+            <option value="A">A</option>
+            <option value="B">B</option>
+            <option value="C" selected>C</option>
+            <option value="D">D</option>
+            <option value="E">E</option>
+          </select>
+        </label>
+      </div>
+      <div id="guestDialogStatus" class="status-line" role="status" aria-live="polite"></div>
+      <div class="guest-actions">
+        <button id="cancelGuestButton" class="button" type="button">취소</button>
+        <button id="confirmGuestButton" class="button button-primary" type="submit">추가하기</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script>
+    const DAILY_ATTENDANCE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbz77CHE9MHN7BJb4MrJ8lBw6wRFYSF73Ca3DTOOfTkhHFrOAIgIIZhpiWk_j6zpi56H/exec';
+    const SYNC_INTERVAL_MS = 60000;
+    const SCREEN_PREFERENCES_KEY = 'dailyAttendanceScreenPreferences.v1';
+    const state = {
+      members: [],
+      checkedInIds: new Set(),
+      allocationPausedIds: new Set(),
+      attendanceEvents: {},
+      dailyGames: [],
+      manualGameSettings: { priorityPlayerIds: [], partnerIds: [], partnerScope: '' },
+      courtNumbers: [1],
+      pendingIds: new Set(),
+      isGuestMutation: false,
+      isGameMutation: false,
+      gamesLoaded: false,
+      bracketNeedsScroll: false,
+      isLoading: false
+    };
+
+    const dateInput = document.getElementById('attendanceDate');
+    const bracketDateInput = document.getElementById('bracketDate');
+    const searchInput = document.getElementById('searchInput');
+    const attendanceFilter = document.getElementById('attendanceFilter');
+    const memberList = document.getElementById('memberList');
+    const gameCourtCheckboxes = Array.from(
+      document.querySelectorAll('#gameCourtCheckboxes input[type="checkbox"]')
+    );
+    const manualPlayerSelects = [1, 2, 3, 4].map(index =>
+      document.getElementById(`manualPlayer${index}`)
+    );
+    const manualPlayerCount = document.getElementById('manualPlayerCount');
+    const manualPartnerSelects = [1, 2].map(index =>
+      document.getElementById(`manualPartner${index}`)
+    );
+    const enableManualPartners = document.getElementById('enableManualPartners');
+    const manualPartnerBody = document.getElementById('manualPartnerBody');
+    const manualPartnerNotice = document.getElementById('manualPartnerNotice');
+    const manualPriorityNotice = document.getElementById('manualPriorityNotice');
+    const manualGameStatus = document.getElementById('manualGameStatus');
+    const applyManualGameButton = document.getElementById('applyManualGameButton');
+    const syncStatus = document.getElementById('syncStatus');
+    const recordMonthInput = document.getElementById('recordMonth');
+    const recordStatus = document.getElementById('recordStatus');
+    const monthlyTableWrap = document.getElementById('monthlyTableWrap');
+    const matchupDateInput = document.getElementById('matchupDate');
+    const matchupMemberSelect = document.getElementById('matchupMemberSelect');
+    const matchupChart = document.getElementById('matchupChart');
+    const matchupSummary = document.getElementById('matchupSummary');
+    const deleteMatchupRecordsButton = document.getElementById('deleteMatchupRecordsButton');
+    const matchupDeleteStatus = document.getElementById('matchupDeleteStatus');
+    const winRateMemberSelect = document.getElementById('winRateMemberSelect');
+    const winRateSummary = document.getElementById('winRateSummary');
+    const winRateList = document.getElementById('winRateList');
+    const addGuestButton = document.getElementById('addGuestButton');
+    const guestDialog = document.getElementById('guestDialog');
+    const guestForm = document.getElementById('guestForm');
+    const guestDialogStatus = document.getElementById('guestDialogStatus');
+    const syncOverlay = document.getElementById('syncOverlay');
+    const syncOverlayMessage = document.getElementById('syncOverlayMessage');
+    let autoRefreshActive = true;
+    let secondsUntilNextRefresh = 60;
+    let lastRefreshTime = '';
+    let lastRefreshFailed = false;
+    let autoRefreshTimerId = null;
+    let autoRefreshCountdownId = null;
+    let winRateRequestId = 0;
+    let refreshDateAfterCurrent = false;
+    let queuedAttendanceOverlay = false;
+    let attendanceRefreshWaiters = [];
+    let syncOverlayCount = 0;
+    let monthlyRequestId = 0;
+    let selectedMatchupMemberId = '';
+
+    function seoulDateString() {
+      return new Date(Date.now() + 9 * 60 * 60 * 1000).toISOString().slice(0, 10);
+    }
+
+    function isTodaySelected() {
+      return dateInput.value === seoulDateString();
+    }
+
+    function formatAttendanceEventTime(value) {
+      const date = new Date(value);
+      if (Number.isNaN(date.getTime())) return String(value || '시간 정보 없음');
+      return date.toLocaleTimeString('ko-KR', {
+        timeZone: 'Asia/Seoul',
+        hourCycle: 'h23',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+    }
+
+    function setStatus(message, kind = '') {
+      syncStatus.textContent = message;
+      syncStatus.className = `status-line${kind ? ` ${kind}` : ''}`;
+    }
+
+    function readScreenPreferences() {
+      try {
+        const stored = window.localStorage.getItem(SCREEN_PREFERENCES_KEY);
+        if (!stored) return {};
+        const preferences = JSON.parse(stored);
+        return preferences && typeof preferences === 'object' && !Array.isArray(preferences)
+          ? preferences
+          : {};
+      } catch (error) {
+        setStatus(`단말기 화면 설정을 불러오지 못했습니다: ${error.message || error}`, 'error');
+        return {};
+      }
+    }
+
+    function saveScreenPreferences(tabName) {
+      const activeTab = tabName ||
+        document.querySelector('.tab-button.active')?.dataset.tab ||
+        'attendance';
+      try {
+        window.localStorage.setItem(SCREEN_PREFERENCES_KEY, JSON.stringify({
+          tab: activeTab,
+          date: dateInput.value,
+          search: searchInput.value,
+          filter: attendanceFilter.value,
+          month: recordMonthInput.value
+        }));
+      } catch (error) {
+        setStatus(`단말기 화면 설정을 저장하지 못했습니다: ${error.message || error}`, 'error');
+      }
+    }
+
+    function beginSyncOverlay(message) {
+      syncOverlayCount += 1;
+      syncOverlayMessage.textContent = message;
+      syncOverlay.hidden = false;
+    }
+
+    function endSyncOverlay() {
+      syncOverlayCount = Math.max(0, syncOverlayCount - 1);
+      if (syncOverlayCount === 0) syncOverlay.hidden = true;
+    }
+
+    async function runWithSyncOverlay(message, operation) {
+      beginSyncOverlay(message);
+      try {
+        return await operation();
+      } finally {
+        endSyncOverlay();
+      }
+    }
+
+    function requestManualAttendanceRefresh(message) {
+      if (state.isLoading || state.pendingIds.size || state.isGuestMutation) {
+        refreshDateAfterCurrent = true;
+        if (!queuedAttendanceOverlay) {
+          queuedAttendanceOverlay = true;
+          beginSyncOverlay(message);
+        } else {
+          syncOverlayMessage.textContent = message;
+        }
+        return;
+      }
+      return runWithSyncOverlay(message, () => loadAttendance(true));
+    }
+
+    function finishQueuedAttendanceOverlay() {
+      if (
+        queuedAttendanceOverlay &&
+        !state.isLoading &&
+        !state.pendingIds.size &&
+        !state.isGuestMutation &&
+        !refreshDateAfterCurrent
+      ) {
+        queuedAttendanceOverlay = false;
+        endSyncOverlay();
+      }
+    }
+
+    function finishAttendanceRefreshWaiters() {
+      if (state.isLoading || state.pendingIds.size || refreshDateAfterCurrent) return;
+      const waiters = attendanceRefreshWaiters;
+      attendanceRefreshWaiters = [];
+      waiters.forEach(resolve => resolve());
+      finishQueuedAttendanceOverlay();
+    }
+
+    async function refreshAttendanceAfterUserChange() {
+      if (state.isLoading || state.pendingIds.size) {
+        refreshDateAfterCurrent = true;
+        return new Promise(resolve => attendanceRefreshWaiters.push(resolve));
+      }
+      if (refreshDateAfterCurrent) {
+        refreshDateAfterCurrent = false;
+        if (autoRefreshTimerId !== null) clearTimeout(autoRefreshTimerId);
+        autoRefreshTimerId = null;
+      }
+      await loadAttendance(true);
+      finishAttendanceRefreshWaiters();
+    }
+
+    function getCurrentRefreshTimeStr() {
+      return new Date().toLocaleTimeString('ko-KR', {
+        hourCycle: 'h23',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+    }
+
+    function getAttendanceSkillScore(member) {
+      const grade = String(member.grade || 'C').toUpperCase();
+      const gradeScores = { A: 5, B: 4, C: 3, D: 2, E: 1 };
+      let score = gradeScores[grade] || 3;
+      const ageGroup = Number.parseInt(String(member.age || '40대'), 10) || 40;
+      if (ageGroup < 30) {
+        if (grade === 'B') score += 1;
+        else if (grade !== 'A') score -= 1;
+      }
+      if (member.gender === '여') score += 1;
+      return Math.max(1, Math.min(5, score));
+    }
+
+    function getDailyGamePlayerGameNumber(playerId, game) {
+      const playerGames = state.dailyGames.filter(candidate =>
+        Array.isArray(candidate.teams) &&
+        candidate.teams.some(team => team.some(player => player.id === playerId))
+      );
+      if (game.status === 'completed') {
+        return playerGames.filter(candidate =>
+          candidate.status === 'completed' && candidate.gameNo <= game.gameNo
+        ).length;
+      }
+
+      const completedGames = playerGames.filter(candidate =>
+        candidate.status === 'completed'
+      ).length;
+      const scheduledGamesThroughCard = playerGames.filter(candidate =>
+        (candidate.status === 'current' || candidate.status === 'waiting') &&
+        candidate.gameNo <= game.gameNo
+      ).length;
+      return completedGames + scheduledGamesThroughCard;
+    }
+
+    function formatDailyGamePlayer(player, game) {
+      const events = Array.isArray(state.attendanceEvents[player.id])
+        ? state.attendanceEvents[player.id]
+        : [];
+      const checkIns = events.filter(event => event.action === '출석');
+      const checkInTime = checkIns.length
+        ? formatAttendanceEventTime(checkIns[checkIns.length - 1].changedAt)
+        : '-';
+      const skillScore = Number.isFinite(Number(player.skillScore))
+        ? Number(player.skillScore)
+        : getAttendanceSkillScore(player);
+      const gameNumber = getDailyGamePlayerGameNumber(player.id, game);
+      return `${player.name}(${player.gender || '-'}/${player.age || '-'}/${player.grade || '-'}(${skillScore})/${checkInTime}/${gameNumber}게임)`;
+    }
+
+    function createDailyGameCard(game, title, status, variant) {
+      const card = document.createElement('article');
+      card.className = `game-slot ${variant}`;
+
+      const header = document.createElement('div');
+      header.className = 'game-slot-header';
+      const heading = document.createElement('div');
+      heading.className = 'game-slot-title';
+      heading.textContent = title;
+      if (variant === 'past') {
+        const numberLabel = document.createElement('span');
+        numberLabel.className = 'game-slot-number';
+        numberLabel.textContent = `${game.gameNo}게임`;
+        heading.appendChild(numberLabel);
+      }
+      const statusLabel = document.createElement('span');
+      statusLabel.className = `game-status${variant === 'current' && status !== '운영 종료 대기' ? ' current-status' : ''}${variant === 'current' && status === '운영 종료 대기' ? ' closing-status' : ''}${variant === 'waiting' ? ' waiting-status' : ''}`;
+      statusLabel.textContent = status;
+      header.append(heading, statusLabel);
+
+      const teams = document.createElement('div');
+      teams.className = 'game-teams';
+      const gamePlayers = Array.isArray(game.teams) ? game.teams.flat() : [];
+      if (gamePlayers.length < 4) {
+        const team = document.createElement('div');
+        team.className = 'game-team';
+        const label = document.createElement('span');
+        label.className = 'game-team-label';
+        label.textContent = `출석 인원 (${gamePlayers.length}/4)`;
+        const names = document.createElement('span');
+        names.className = 'game-player-names';
+        const attendeeNames = gamePlayers.map(player => formatDailyGamePlayer(player, game)).join('\n');
+        names.textContent = `${attendeeNames}${attendeeNames ? '\n' : ''}${4 - gamePlayers.length}명 출석 대기`;
+        team.append(label, names);
+        teams.appendChild(team);
+      } else {
+        game.teams.forEach((players, index) => {
+          if (index > 0) {
+            const vs = document.createElement('div');
+            vs.className = 'game-vs';
+            vs.textContent = 'VS';
+            teams.appendChild(vs);
+          }
+          const team = document.createElement('div');
+          team.className = 'game-team';
+          const label = document.createElement('span');
+          label.className = 'game-team-label';
+          label.textContent = `팀 ${index === 0 ? 'A' : 'B'}`;
+          const names = document.createElement('span');
+          names.className = 'game-player-names';
+          names.textContent = players.map(player => formatDailyGamePlayer(player, game)).join('\n');
+          team.append(label, names);
+          teams.appendChild(team);
+        });
+      }
+
+      card.append(header, teams);
+      if (variant === 'current') {
+        const actions = document.createElement('div');
+        actions.className = 'game-slot-actions game-result-actions';
+        [
+          { team: 0, label: '팀 A 승리', className: 'team-a-win' },
+          { team: 1, label: '팀 B 승리', className: 'team-b-win' }
+        ].forEach(result => {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.className = `button ${result.className}`;
+          button.textContent = result.label;
+          button.disabled = !isTodaySelected() || state.isGameMutation || gamePlayers.length !== 4;
+          button.setAttribute('aria-label', `${title} ${result.label}로 완료`);
+          button.addEventListener('click', () => changeDailyGame('advance', game.gameNo, result.team));
+          actions.appendChild(button);
+        });
+        card.appendChild(actions);
+      }
+      if (variant === 'waiting' && gamePlayers.length === 4) {
+        const actions = document.createElement('div');
+        actions.className = 'game-slot-actions challenge-actions';
+        const challengeButton = document.createElement('button');
+        challengeButton.type = 'button';
+        challengeButton.className = 'button challenge-button';
+        challengeButton.textContent = '거인의 벽 (Giant Killing)';
+        challengeButton.title = '점수 상위 두 명을 한 팀으로 편성합니다.';
+        challengeButton.disabled = !isTodaySelected() || state.isGameMutation;
+        challengeButton.addEventListener('click', () => challengeWaitingGame(game));
+        actions.appendChild(challengeButton);
+        card.appendChild(actions);
+      }
+      if (variant === 'past') {
+        const score = document.createElement('div');
+        score.className = 'game-score';
+        score.textContent = game.completedAt
+          ? `${game.winnerTeam === 0 ? '팀 A 승리 · ' : game.winnerTeam === 1 ? '팀 B 승리 · ' : '승리팀 미기록 · '}완료 ${formatAttendanceEventTime(game.completedAt)}`
+          : game.status === 'completed'
+            ? `${game.winnerTeam === 0 ? '팀 A 승리 · ' : game.winnerTeam === 1 ? '팀 B 승리 · ' : '승리팀 미기록 · '}완료`
+            : game.status === 'waiting'
+              ? '미완료 · 대기'
+              : '미완료 · 진행 중';
+        card.appendChild(score);
+      }
+      return card;
+    }
+
+    async function challengeWaitingGame(game) {
+      if (state.isGameMutation || !isTodaySelected() || !game || game.status !== 'waiting') return;
+      const requestId = `challenge_${Date.now()}_${Math.random().toString(36).slice(2, 12)}`;
+      const request = {
+        action: 'challengeWaitingGame',
+        date: dateInput.value,
+        requestId: requestId,
+        expectedGameNo: game.gameNo,
+        expectedPlayerIds: game.teams.flat().map(player => player.id)
+      };
+      state.isGameMutation = true;
+      beginSyncOverlay(`${game.gameNo}게임의 도전 팀을 편성하고 있습니다.`);
+      renderDailyBracket();
+      try {
+        await postDailyGameMutation(request, payload => {
+          const updatedGame = Array.isArray(payload.games) && payload.games.find(item =>
+            item.gameNo === game.gameNo && ['waiting', 'current'].includes(item.status)
+          );
+          if (!updatedGame) return false;
+          const rankedIds = game.teams.flat()
+            .slice()
+            .sort((a, b) => {
+              const aScore = Number.isFinite(Number(a.skillScore))
+                ? Number(a.skillScore)
+                : getAttendanceSkillScore(a);
+              const bScore = Number.isFinite(Number(b.skillScore))
+                ? Number(b.skillScore)
+                : getAttendanceSkillScore(b);
+              return bScore - aScore || String(a.name || '').localeCompare(String(b.name || ''), 'ko');
+            })
+            .slice(0, 2)
+            .map(player => player.id);
+          return updatedGame.teams.some(team => rankedIds.every(id =>
+            team.some(player => player.id === id)
+          ));
+        });
+        await refreshAttendanceAfterUserChange();
+        setStatus(`${game.gameNo}게임에서 점수 상위 두 명을 한 팀으로 편성했습니다.`, 'success');
+      } catch (error) {
+        setStatus(error.message || '도전 팀을 편성하지 못했습니다.', 'error');
+      } finally {
+        state.isGameMutation = false;
+        renderDailyBracket();
+        endSyncOverlay();
+      }
+    }
+
+    function getGamePlayerCount(game) {
+      if (Number.isInteger(game.playerCount)) return game.playerCount;
+      return Array.isArray(game.teams) ? game.teams.flat().length : 0;
+    }
+
+    function updateManualGameControls() {
+      const checkedInMembers = state.members
+        .filter(member => state.checkedInIds.has(member.id) && !state.allocationPausedIds.has(member.id))
+        .slice()
+        .sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+      const selectedCount = Number(manualPlayerCount.value) === 2 ? 2 : 4;
+
+      manualPlayerSelects.forEach((select, index) => {
+        const playerField = select.closest('.manual-player-field');
+        playerField.hidden = index >= selectedCount;
+        let selectedId = select.value;
+        const usedByOthers = new Set(manualPlayerSelects
+          .filter((other, otherIndex) => otherIndex !== index)
+          .map(other => other.value)
+          .filter(Boolean));
+        if (index >= selectedCount || usedByOthers.has(selectedId) ||
+            !checkedInMembers.some(member => member.id === selectedId)) {
+          selectedId = '';
+        }
+        select.replaceChildren();
+        const placeholder = document.createElement('option');
+        placeholder.value = '';
+        placeholder.textContent = '출석자 선택';
+        select.appendChild(placeholder);
+        checkedInMembers.forEach(member => {
+          const option = document.createElement('option');
+          option.value = member.id;
+          option.textContent = `${member.name} (${member.gender || '-'}/${member.age || '-'}/${member.grade || '-'})`;
+          option.disabled = usedByOthers.has(member.id);
+          select.appendChild(option);
+        });
+        select.value = selectedId;
+      });
+
+      const chosenIds = [...new Set(manualPlayerSelects.map(select => select.value).filter(Boolean))];
+      manualPartnerSelects.forEach((select, index) => {
+        let selectedId = select.value;
+        const otherPartnerId = manualPartnerSelects[1 - index].value;
+        if (!chosenIds.includes(selectedId) || selectedId === otherPartnerId) selectedId = '';
+        select.replaceChildren();
+        const placeholder = document.createElement('option');
+        placeholder.value = '';
+        placeholder.textContent = '선수 선택';
+        select.appendChild(placeholder);
+        chosenIds.forEach(id => {
+          const member = checkedInMembers.find(item => item.id === id);
+          if (!member) return;
+          const option = document.createElement('option');
+          option.value = id;
+          option.textContent = member.name;
+          option.disabled = id === otherPartnerId;
+          select.appendChild(option);
+        });
+        select.value = selectedId;
+      });
+
+      const isTwoPlayerMode = selectedCount === 2;
+      enableManualPartners.disabled = isTwoPlayerMode;
+      if (isTwoPlayerMode) enableManualPartners.checked = false;
+      manualPartnerBody.hidden = isTwoPlayerMode || !enableManualPartners.checked;
+      const settings = state.manualGameSettings || {};
+      const priorityIds = Array.isArray(settings.priorityPlayerIds) ? settings.priorityPlayerIds : [];
+      const priorityNames = priorityIds.map(id =>
+        state.members.find(member => member.id === id)?.name || id
+      );
+      const savedPartnerNames = (Array.isArray(settings.partnerIds) ? settings.partnerIds : [])
+        .map(id => state.members.find(member => member.id === id)?.name || id);
+      manualPriorityNotice.hidden = !isTodaySelected() || ![2, 4].includes(priorityIds.length);
+      if (!manualPriorityNotice.hidden) {
+        const playerMode = priorityIds.length === 2 ? '2명 파트너 편성' : '4명 편성';
+        const partnerMode = savedPartnerNames.length === 2
+          ? ` · 파트너 ${savedPartnerNames.join(' + ')} (${settings.partnerScope === 'today' ? '금일 계속' : '1회성'})`
+          : '';
+        const queueNote = priorityIds.length === 2
+          ? ' · 파트너 외 선수 2명이 필요합니다.'
+          : ' · 기존 게임에 배정된 선수들이 모두 끝나면 편성됩니다.';
+        manualPriorityNotice.textContent = `우선 편성 대기 중 (${playerMode}): ${priorityNames.join(', ')}${partnerMode}${queueNote}`;
+      } else {
+        manualPriorityNotice.textContent = '';
+      }
+      const todayPartnerMembers = (settings.partnerIds || [])
+        .map(id => checkedInMembers.find(member => member.id === id))
+        .filter(Boolean);
+      manualPartnerNotice.hidden = settings.partnerScope !== 'today' || todayPartnerMembers.length !== 2;
+      manualPartnerNotice.textContent = manualPartnerNotice.hidden
+        ? ''
+        : `금일 파트너 유지 중: ${todayPartnerMembers.map(member => member.name).join(' + ')}`;
+
+      const selectedPlayerIds = manualPlayerSelects.slice(0, selectedCount).map(select => select.value);
+      const hasValidPlayers = selectedPlayerIds.every(Boolean) && new Set(selectedPlayerIds).size === selectedCount;
+      applyManualGameButton.disabled = !isTodaySelected() || state.isGameMutation || !hasValidPlayers;
+    }
+
+    function isManualGameSelectionApplied(payload, playerIds, partnerIds) {
+      const pendingIds = payload.manualGameSettings &&
+        Array.isArray(payload.manualGameSettings.priorityPlayerIds)
+        ? payload.manualGameSettings.priorityPlayerIds
+        : [];
+      if (pendingIds.length === playerIds.length && playerIds.every(id => pendingIds.includes(id))) {
+        return true;
+      }
+      return Array.isArray(payload.games) && payload.games.some(game => {
+        if (!game || !['current', 'waiting'].includes(game.status) || !Array.isArray(game.teams)) return false;
+        const gameIds = game.teams.flat().map(player => player.id);
+        return playerIds.every(id => gameIds.includes(id)) &&
+          (!partnerIds.length || game.teams.some(team =>
+            partnerIds.every(id => team.some(player => player.id === id))
+          ));
+      });
+    }
+
+    async function applyManualGameSelection() {
+      if (state.isGameMutation) return;
+      if (!isTodaySelected()) {
+        manualGameStatus.textContent = '오늘 날짜의 다음 대진만 지정할 수 있습니다.';
+        manualGameStatus.className = 'manual-game-status error';
+        return;
+      }
+
+      const selectedCount = Number(manualPlayerCount.value) === 2 ? 2 : 4;
+      const playerIds = manualPlayerSelects.slice(0, selectedCount).map(select => select.value);
+      if (playerIds.some(id => !id) || new Set(playerIds).size !== selectedCount) {
+        manualGameStatus.textContent = `중복 없이 출석자 ${selectedCount}명을 선택해주세요.`;
+        manualGameStatus.className = 'manual-game-status error';
+        return;
+      }
+
+      const partnerIds = selectedCount === 2
+        ? playerIds
+        : enableManualPartners.checked
+        ? manualPartnerSelects.map(select => select.value)
+        : [];
+      if (enableManualPartners.checked &&
+          (partnerIds.some(id => !id) || new Set(partnerIds).size !== 2)) {
+        manualGameStatus.textContent = '파트너 두 명을 선택해주세요.';
+        manualGameStatus.className = 'manual-game-status error';
+        return;
+      }
+      const partnerScope = partnerIds.length
+        ? document.querySelector('input[name="manualPartnerScope"]:checked').value
+        : '';
+      const request = {
+        action: 'setManualGameSelection',
+        date: dateInput.value,
+        playerIds: playerIds,
+        partnerIds: partnerIds,
+        partnerScope: partnerScope
+      };
+
+      state.isGameMutation = true;
+      manualGameStatus.textContent = '선택한 선수로 다음 대진을 다시 편성하고 있습니다…';
+      manualGameStatus.className = 'manual-game-status';
+      beginSyncOverlay(`선택한 ${selectedCount}명을 다음 대진에 반영하고 있습니다.`);
+      renderDailyBracket();
+      try {
+        const result = await postDailyGameMutation(request, payload =>
+          isManualGameSelectionApplied(payload, playerIds, partnerIds)
+        );
+        if (result && result.manualGameSettings) {
+          state.manualGameSettings = result.manualGameSettings;
+        }
+        manualPlayerSelects.forEach(select => { select.value = ''; });
+        manualPartnerSelects.forEach(select => { select.value = ''; });
+        enableManualPartners.checked = false;
+        await refreshAttendanceAfterUserChange();
+        manualGameStatus.textContent = result && result.manualGameSettings?.priorityPlayerIds?.length
+          ? '현재 배정된 게임이 끝난 뒤 우선 편성하도록 저장했습니다.'
+          : result && result.appliedGameNo
+            ? `${result.appliedGameNo}게임 대진에 반영했습니다.`
+            : '선택한 선수의 대진 반영을 확인했습니다.';
+        manualGameStatus.className = 'manual-game-status success';
+      } catch (error) {
+        if (String(error.message || '').includes("Cannot read properties of undefined (reading 'gameNo')")) {
+          try {
+            const snapshot = await fetchAttendanceSnapshot(request.date);
+            if (isManualGameSelectionApplied(snapshot, playerIds, partnerIds)) {
+              state.manualGameSettings = snapshot.manualGameSettings || state.manualGameSettings;
+              manualPlayerSelects.forEach(select => { select.value = ''; });
+              manualPartnerSelects.forEach(select => { select.value = ''; });
+              enableManualPartners.checked = false;
+              await refreshAttendanceAfterUserChange();
+              manualGameStatus.textContent = state.manualGameSettings.priorityPlayerIds?.length
+                ? '현재 배정된 게임이 끝난 뒤 우선 편성하도록 저장했습니다.'
+                : '선택한 선수의 대진 반영을 확인했습니다.';
+              manualGameStatus.className = 'manual-game-status success';
+              return;
+            }
+          } catch (verifyError) {
+            // The original mutation error remains more useful if state verification also fails.
+          }
+        }
+        manualGameStatus.textContent = error.message || '선수 선택을 반영하지 못했습니다.';
+        manualGameStatus.className = 'manual-game-status error';
+      } finally {
+        state.isGameMutation = false;
+        updateManualGameControls();
+        renderDailyBracket();
+        endSyncOverlay();
+      }
+    }
+
+    function renderDailyBracket(scrollToBottom = false) {
+      const isHistoricalDate = !isTodaySelected();
+      const pastGames = document.getElementById('pastGameList');
+      const currentGameList = document.getElementById('currentGameList');
+      const waitingGameList = document.getElementById('waitingGameList');
+      const previousScrollTop = pastGames.scrollTop;
+      const wasAtBottom =
+        pastGames.scrollHeight - pastGames.scrollTop - pastGames.clientHeight <= 2;
+      pastGames.replaceChildren();
+      currentGameList.replaceChildren();
+      waitingGameList.replaceChildren();
+
+      const completedGames = state.dailyGames.filter(game => game.status === 'completed');
+      const visiblePastGames = isHistoricalDate
+        ? state.dailyGames.slice().sort((a, b) => a.gameNo - b.gameNo)
+        : completedGames;
+      const currentGames = (isHistoricalDate ? [] : state.dailyGames)
+        .filter(game => game.status === 'current')
+        .sort((a, b) =>
+          (a.courtNo || Number.MAX_SAFE_INTEGER) - (b.courtNo || Number.MAX_SAFE_INTEGER) ||
+          a.gameNo - b.gameNo
+        );
+      const waitingGames = (isHistoricalDate ? [] : state.dailyGames)
+        .filter(game => game.status === 'waiting')
+        .sort((a, b) => a.gameNo - b.gameNo);
+
+      document.querySelector('.court-selection-control').hidden = isHistoricalDate;
+      document.getElementById('manualGameSection').hidden = isHistoricalDate;
+      document.getElementById('upcomingGamesSection').hidden = isHistoricalDate;
+      updateManualGameControls();
+
+      if (!visiblePastGames.length) {
+        const empty = document.createElement('div');
+        empty.className = 'monthly-empty';
+        empty.textContent = isHistoricalDate
+          ? '선택한 날짜에 대진 기록이 없습니다.'
+          : '아직 지난 게임이 없습니다.';
+        pastGames.appendChild(empty);
+      } else {
+        visiblePastGames.forEach(game => {
+          const status = game.status === 'completed' ? '완료' : '미완료';
+          pastGames.appendChild(createDailyGameCard(game, '지난 게임', status, 'past'));
+        });
+      }
+
+      if (currentGames.length) {
+        currentGames.forEach(game => {
+          const isSelectedCourt = state.courtNumbers.includes(game.courtNo);
+          const status = !isSelectedCourt
+            ? '운영 종료 대기'
+            : getGamePlayerCount(game) === 4
+              ? '진행 중'
+              : '인원 모집 중';
+          currentGameList.appendChild(
+            createDailyGameCard(
+              game,
+              `${game.courtNo ? `${game.courtNo}번 코트` : '코트 미지정'} (${game.gameNo}게임)`,
+              status,
+              'current'
+            )
+          );
+        });
+      } else {
+        const empty = document.createElement('div');
+        empty.className = 'monthly-empty';
+        empty.textContent = state.checkedInIds.size >= 4
+          ? '같은 성별 구성의 복식 두 팀을 만들 인원을 기다리는 중입니다.'
+          : '출석자가 4명 모이면 코트 대진을 표시합니다.';
+        currentGameList.appendChild(empty);
+      }
+      waitingGames.forEach((game, index) => {
+        const status = getGamePlayerCount(game) === 4 ? '대기' : '인원 모집 중';
+        waitingGameList.appendChild(createDailyGameCard(game, `대기 ${index + 1}게임`, status, 'waiting'));
+      });
+
+      const canChangeGames = isTodaySelected() && !state.isGameMutation;
+      document.getElementById('previousGameButton').disabled =
+        !canChangeGames || !completedGames.length;
+      gameCourtCheckboxes.forEach(checkbox => {
+        checkbox.disabled = !canChangeGames;
+        if (!state.isGameMutation) {
+          checkbox.checked = state.courtNumbers.includes(Number(checkbox.value));
+        }
+      });
+      if (scrollToBottom || wasAtBottom) {
+        requestAnimationFrame(() => {
+          pastGames.scrollTop = pastGames.scrollHeight;
+        });
+      } else {
+        pastGames.scrollTop = previousScrollTop;
+      }
+    }
+
+    function buildMatchupRelations(people, selectedId) {
+      const peopleIndex = new Map(people.map((person, index) => [person.id, index]));
+      const relationKeys = new Set();
+      const relations = [];
+      const addRelation = (firstId, secondId, kind, gameNo) => {
+        if (firstId === secondId || !peopleIndex.has(firstId) || !peopleIndex.has(secondId)) return;
+        if (selectedId && firstId !== selectedId && secondId !== selectedId) return;
+
+        let leftId = firstId;
+        let rightId = secondId;
+        if (selectedId) {
+          leftId = selectedId;
+          rightId = firstId === selectedId ? secondId : firstId;
+        } else if (peopleIndex.get(leftId) > peopleIndex.get(rightId)) {
+          [leftId, rightId] = [rightId, leftId];
+        }
+
+        const pairKey = [firstId, secondId].sort().join('|');
+        const relationKey = `${gameNo}|${kind}|${pairKey}`;
+        if (relationKeys.has(relationKey)) return;
+        relationKeys.add(relationKey);
+        relations.push({ leftId, rightId, kind, gameNo });
+      };
+
+      state.dailyGames
+        .filter(game => game.status === 'completed')
+        .slice()
+        .sort((a, b) => a.gameNo - b.gameNo)
+        .forEach(game => {
+        if (!Array.isArray(game.teams) || game.teams.length !== 2) return;
+        game.teams.forEach(team => {
+          if (Array.isArray(team) && team.length >= 2) {
+            addRelation(team[0].id, team[1].id, '파트너', game.gameNo);
+          }
+        });
+        const firstTeam = Array.isArray(game.teams[0]) ? game.teams[0] : [];
+        const secondTeam = Array.isArray(game.teams[1]) ? game.teams[1] : [];
+        firstTeam.forEach(first => secondTeam.forEach(second => {
+          addRelation(first.id, second.id, '상대팀', game.gameNo);
+        }));
+      });
+      const grouped = new Map();
+      relations.forEach(relation => {
+        const key = `${relation.leftId}|${relation.rightId}`;
+        if (!grouped.has(key)) {
+          grouped.set(key, {
+            leftId: relation.leftId,
+            rightId: relation.rightId,
+            entries: []
+          });
+        }
+        grouped.get(key).entries.push(relation);
+      });
+      return [...grouped.values()].map(group => {
+        const kinds = new Set(group.entries.map(entry => entry.kind));
+        return {
+          leftId: group.leftId,
+          rightId: group.rightId,
+          entries: group.entries,
+          kind: kinds.size === 1 ? group.entries[0].kind : '혼합',
+          label: group.entries
+            .map(entry => `${entry.gameNo}게임/${entry.kind}`)
+            .join(', ')
+        };
+      });
+    }
+
+    function formatMatchupPerson(person) {
+      const grade = String(person.grade || '-').toUpperCase();
+      return `${person.name}(${person.gender || '-'}/${person.age || '-'}/${grade}(${getAttendanceSkillScore(person)}))`;
+    }
+
+    function createMatchupSvgElement(name, attributes = {}) {
+      const element = document.createElementNS('http://www.w3.org/2000/svg', name);
+      Object.entries(attributes).forEach(([key, value]) => element.setAttribute(key, String(value)));
+      return element;
+    }
+
+    function renderSelectedMatchupRadial(centerPerson, people, relations) {
+      const size = 600;
+      const center = size / 2;
+      const radius = 224;
+      const surroundingPeople = people.filter(person => person.id !== centerPerson.id);
+      const positions = new Map();
+      surroundingPeople.forEach((person, index) => {
+        const angle = -Math.PI / 2 + (Math.PI * 2 * index) / surroundingPeople.length;
+        positions.set(person.id, {
+          x: center + Math.cos(angle) * radius,
+          y: center + Math.sin(angle) * radius
+        });
+      });
+
+      const stage = document.createElement('div');
+      stage.className = 'matchup-radial-stage';
+      const svg = createMatchupSvgElement('svg', {
+        class: 'matchup-radial-svg',
+        viewBox: `0 0 ${size} ${size}`,
+        role: 'img',
+        'aria-label': `${centerPerson.name}와 출석자들의 매칭 연결도`
+      });
+      relations.forEach(relation => {
+        const position = positions.get(relation.rightId);
+        if (!position) return;
+        const color = relation.kind === '파트너'
+          ? '#0f766e'
+          : relation.kind === '상대팀'
+            ? '#d97706'
+            : '#6366f1';
+        svg.appendChild(createMatchupSvgElement('line', {
+          x1: center,
+          y1: center,
+          x2: position.x,
+          y2: position.y,
+          stroke: color,
+          'stroke-width': 2,
+          'stroke-opacity': 0.62
+        }));
+
+        const label = document.createElement('div');
+        label.className = 'matchup-radial-label';
+        label.style.left = `${(50 + (position.x / size * 100 - 50) * 0.64)}%`;
+        label.style.top = `${(50 + (position.y / size * 100 - 50) * 0.64)}%`;
+        label.style.color = color;
+        label.textContent = relation.label;
+        stage.appendChild(label);
+      });
+      stage.appendChild(svg);
+
+      const centerNode = document.createElement('div');
+      centerNode.className = 'matchup-radial-person center';
+      centerNode.textContent = formatMatchupPerson(centerPerson);
+      centerNode.style.left = '50%';
+      centerNode.style.top = '50%';
+      stage.appendChild(centerNode);
+
+      surroundingPeople.forEach(person => {
+        const position = positions.get(person.id);
+        const node = document.createElement('div');
+        node.className = 'matchup-radial-person';
+        node.textContent = formatMatchupPerson(person);
+        node.style.left = `${position.x / size * 100}%`;
+        node.style.top = `${position.y / size * 100}%`;
+        stage.appendChild(node);
+      });
+      matchupChart.appendChild(stage);
+      const matchCount = relations.reduce((total, relation) => total + relation.entries.length, 0);
+      matchupSummary.textContent = `${centerPerson.name} 중심 · 가나다순으로 12시부터 배치 · ${matchCount}회 매칭`;
+    }
+
+    function renderMatchupMobileList(people, selectedId, relations) {
+      const list = document.createElement('div');
+      list.className = 'matchup-mobile-list';
+      const personById = new Map(people.map(person => [person.id, person]));
+      if (selectedId) {
+        const centerPerson = personById.get(selectedId);
+        const center = document.createElement('div');
+        center.className = 'matchup-mobile-center';
+        center.textContent = formatMatchupPerson(centerPerson);
+        list.appendChild(center);
+      }
+
+      const displayRelations = selectedId
+        ? people.filter(person => person.id !== selectedId).map(person => ({
+          leftId: selectedId,
+          rightId: person.id,
+          entries: (relations.find(relation => relation.rightId === person.id) || {}).entries || []
+        }))
+        : relations;
+
+      displayRelations.forEach(relation => {
+        const row = document.createElement('div');
+        row.className = 'matchup-mobile-row';
+        const pair = document.createElement('div');
+        pair.className = 'matchup-mobile-pair';
+        const leftName = document.createElement('span');
+        leftName.className = 'matchup-mobile-person';
+        leftName.textContent = formatMatchupPerson(personById.get(relation.leftId));
+        const connector = document.createElement('span');
+        connector.className = 'matchup-mobile-link';
+        connector.textContent = '↔';
+        const rightName = document.createElement('span');
+        rightName.className = 'matchup-mobile-person';
+        rightName.textContent = formatMatchupPerson(personById.get(relation.rightId));
+        pair.append(leftName, connector, rightName);
+        row.appendChild(pair);
+
+        const labels = document.createElement('div');
+        labels.className = 'matchup-mobile-labels';
+        relation.entries.forEach(entry => {
+          const tag = document.createElement('span');
+          tag.className = `matchup-mobile-tag ${entry.kind === '파트너' ? 'partner' : 'opponent'}`;
+          tag.textContent = `${entry.gameNo}게임/${entry.kind}`;
+          labels.appendChild(tag);
+        });
+        if (!relation.entries.length) {
+          const none = document.createElement('span');
+          none.className = 'matchup-mobile-none';
+          none.textContent = '매칭 기록 없음';
+          labels.appendChild(none);
+        }
+        row.appendChild(labels);
+        list.appendChild(row);
+      });
+
+      matchupChart.appendChild(list);
+      const matchCount = relations.reduce((total, relation) => total + relation.entries.length, 0);
+      matchupSummary.textContent = selectedId
+        ? `${personById.get(selectedId).name} · 매칭 ${matchCount}회`
+        : `출석자 ${people.length}명 · 매칭 관계 ${relations.length}쌍`;
+      if (!displayRelations.length) {
+        const empty = document.createElement('div');
+        empty.className = 'matchup-empty';
+        empty.textContent = selectedId ? '출석자는 있지만 표시할 매칭이 없습니다.' : '아직 표시할 대진 관계가 없습니다.';
+        list.appendChild(empty);
+      }
+    }
+
+    function renderMatchups() {
+      const people = state.members
+        .filter(person => state.checkedInIds.has(person.id))
+        .slice()
+        .sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+      if (!people.some(person => person.id === selectedMatchupMemberId)) {
+        selectedMatchupMemberId = '';
+      }
+
+      matchupMemberSelect.replaceChildren();
+      const allOption = document.createElement('option');
+      allOption.value = '';
+      allOption.textContent = '전체 출석자';
+      matchupMemberSelect.appendChild(allOption);
+      people.forEach(person => {
+        const option = document.createElement('option');
+        option.value = person.id;
+        option.textContent = formatMatchupPerson(person);
+        matchupMemberSelect.appendChild(option);
+      });
+      matchupMemberSelect.value = selectedMatchupMemberId;
+      const deletableGames = state.dailyGames.filter(game => game.status === 'completed' &&
+        (!selectedMatchupMemberId || game.teams.flat().some(player => player.id === selectedMatchupMemberId))
+      );
+      deleteMatchupRecordsButton.disabled = deletableGames.length === 0 || state.isGameMutation;
+      matchupDeleteStatus.textContent = deletableGames.length
+        ? `삭제 대상 완료 게임 ${deletableGames.length}개 · 출석 기록은 유지됩니다.`
+        : '삭제할 완료 게임 기록이 없습니다.';
+      matchupChart.replaceChildren();
+      matchupSummary.textContent = '';
+
+      if (!people.length) {
+        const empty = document.createElement('div');
+        empty.className = 'matchup-empty';
+        empty.textContent = '선택한 날짜에 출석한 사람이 없습니다.';
+        matchupChart.appendChild(empty);
+        return;
+      }
+
+      const relations = buildMatchupRelations(people, selectedMatchupMemberId);
+      if (window.matchMedia('(max-width: 560px)').matches) {
+        renderMatchupMobileList(people, selectedMatchupMemberId, relations);
+        return;
+      }
+      if (selectedMatchupMemberId) {
+        const selectedPerson = people.find(person => person.id === selectedMatchupMemberId);
+        renderSelectedMatchupRadial(selectedPerson, people, relations);
+        return;
+      }
+
+      const leftPeople = people;
+      const rightPeople = people;
+      const rowHeight = 64;
+      const graphHeight = Math.max(leftPeople.length, rightPeople.length) * rowHeight + 24;
+      const graphWidth = Math.max(1, matchupChart.clientWidth || 1000);
+      const stage = document.createElement('div');
+      stage.className = 'matchup-stage';
+      stage.style.height = `${graphHeight}px`;
+
+      const leftColumn = document.createElement('div');
+      leftColumn.className = 'matchup-person-column left';
+      const rightColumn = document.createElement('div');
+      rightColumn.className = 'matchup-person-column right';
+      const addPersonNode = (column, person, selected) => {
+        const node = document.createElement('div');
+        node.className = `matchup-person${selected ? ' selected' : ''}`;
+        const label = document.createElement('span');
+        label.textContent = formatMatchupPerson(person);
+        node.appendChild(label);
+        column.appendChild(node);
+      };
+      leftPeople.forEach(person => addPersonNode(
+        leftColumn,
+        person,
+        person.id === selectedMatchupMemberId
+      ));
+      rightPeople.forEach(person => addPersonNode(
+        rightColumn,
+        person,
+        person.id === selectedMatchupMemberId
+      ));
+
+      const svg = createMatchupSvgElement('svg', {
+        class: 'matchup-svg',
+        viewBox: `0 0 ${graphWidth} ${graphHeight}`,
+        preserveAspectRatio: 'none',
+        role: 'img',
+        'aria-label': '출석자 간 게임별 파트너 및 상대팀 연결도'
+      });
+      const leftIndexes = new Map(leftPeople.map((person, index) => [person.id, index]));
+      const rightIndexes = new Map(rightPeople.map((person, index) => [person.id, index]));
+      const labelUseCount = new Map();
+
+      relations.forEach(relation => {
+        const leftIndex = leftIndexes.get(relation.leftId);
+        const rightIndex = rightIndexes.get(relation.rightId);
+        if (leftIndex === undefined || rightIndex === undefined) return;
+        const y1 = 12 + leftIndex * rowHeight + rowHeight / 2;
+        const y2 = 12 + rightIndex * rowHeight + rowHeight / 2;
+        const baseY = (y1 + y2) / 2;
+        const collisionKey = `${Math.round(baseY)}:${relation.kind}`;
+        const collisionIndex = labelUseCount.get(collisionKey) || 0;
+        labelUseCount.set(collisionKey, collisionIndex + 1);
+        const labelOffset = collisionIndex === 0
+          ? 0
+          : (Math.ceil(collisionIndex / 2) * 16) * (collisionIndex % 2 ? -1 : 1);
+        const controlY = Math.max(12, Math.min(graphHeight - 12, baseY + labelOffset));
+        const color = relation.kind === '파트너'
+          ? '#0f766e'
+          : relation.kind === '상대팀'
+            ? '#d97706'
+            : '#6366f1';
+        const centerX = graphWidth / 2;
+        const leftX = graphWidth * 0.205;
+        const rightX = graphWidth * 0.795;
+        const path = createMatchupSvgElement('path', {
+          d: `M ${leftX} ${y1} Q ${centerX} ${controlY} ${rightX} ${y2}`,
+          fill: 'none',
+          stroke: color,
+          'stroke-width': 2,
+          'stroke-opacity': 0.58
+        });
+        svg.appendChild(path);
+
+        const labelText = relation.label;
+        const labelWidth = labelText.length * 7.5 + 18;
+        const labelGroup = createMatchupSvgElement('g');
+        const labelBackground = createMatchupSvgElement('rect', {
+          x: centerX - labelWidth / 2,
+          y: controlY - 11,
+          width: labelWidth,
+          height: 22,
+          rx: 7,
+          fill: '#ffffff',
+          stroke: color,
+          'stroke-opacity': 0.4
+        });
+        const label = createMatchupSvgElement('text', {
+          x: centerX,
+          y: controlY + 4,
+          fill: color,
+          'font-size': 13,
+          'font-weight': 700,
+          'text-anchor': 'middle'
+        });
+        label.textContent = labelText;
+        labelGroup.append(labelBackground, label);
+        svg.appendChild(labelGroup);
+      });
+
+      stage.append(leftColumn, rightColumn, svg);
+      matchupChart.appendChild(stage);
+      matchupSummary.textContent = `출석자 ${people.length}명 · 매칭 관계 ${relations.length}쌍`;
+      if (!relations.length) {
+        const empty = document.createElement('div');
+        empty.className = 'matchup-empty';
+        empty.textContent = '아직 표시할 대진 관계가 없습니다.';
+        matchupChart.appendChild(empty);
+      }
+    }
+
+    async function deleteMatchupRecords() {
+      if (state.isGameMutation) return;
+      const memberId = selectedMatchupMemberId;
+      const gamesToDelete = state.dailyGames.filter(game => game.status === 'completed' &&
+        (!memberId || game.teams.flat().some(player => player.id === memberId))
+      );
+      if (!gamesToDelete.length) return;
+      const selectedName = memberId
+        ? state.members.find(person => person.id === memberId)?.name || '선택한 사람'
+        : '전체 출석자';
+      const confirmation = memberId
+        ? `${matchupDateInput.value} 날짜의 ${selectedName}이(가) 참여한 완료 게임 ${gamesToDelete.length}개를 삭제합니다. 해당 경기의 다른 선수 매칭과 승률 기록도 함께 삭제됩니다. 출석 기록은 유지됩니다. 계속할까요?`
+        : `${matchupDateInput.value} 날짜의 완료 게임 ${gamesToDelete.length}개를 모두 삭제합니다. 매칭결과와 승률 조합에서 해당 날짜 기록이 사라집니다. 출석 기록은 유지됩니다. 계속할까요?`;
+      if (!window.confirm(confirmation)) return;
+
+      const request = {
+        action: 'deleteMatchupRecords',
+        date: matchupDateInput.value,
+        memberId: memberId
+      };
+      state.isGameMutation = true;
+      matchupDeleteStatus.textContent = '선택한 완료 게임 기록을 삭제하고 있습니다.';
+      renderMatchups();
+      try {
+        await postDailyGameMutation(request, payload => {
+          if (!Array.isArray(payload.games)) return false;
+          return !payload.games.some(game => game.status === 'completed' &&
+            (memberId
+              ? game.teams.flat().some(player => player.id === memberId)
+              : true)
+          );
+        });
+        await refreshAttendanceAfterUserChange();
+        matchupDeleteStatus.textContent = `완료 게임 ${gamesToDelete.length}개를 삭제했습니다. 출석 기록은 유지했습니다.`;
+      } catch (error) {
+        matchupDeleteStatus.textContent = error.message || '매칭 기록을 삭제하지 못했습니다.';
+      } finally {
+        state.isGameMutation = false;
+        renderMatchups();
+      }
+    }
+
+    async function loadPartnerWinRates(memberId = '') {
+      const requestId = ++winRateRequestId;
+      winRateSummary.textContent = '승률 기록을 불러오는 중입니다.';
+      winRateList.replaceChildren();
+      try {
+        const separator = DAILY_ATTENDANCE_SCRIPT_URL.includes('?') ? '&' : '?';
+        const response = await fetch(
+          `${DAILY_ATTENDANCE_SCRIPT_URL}${separator}action=partnerWinRates&memberId=${encodeURIComponent(memberId)}&_=${Date.now()}`,
+          { cache: 'no-store' }
+        );
+        const payload = await response.json();
+        if (!response.ok || !payload || !payload.ok) {
+          throw new Error((payload && payload.message) || `승률 조회에 실패했습니다 (HTTP ${response.status}).`);
+        }
+        if (requestId !== winRateRequestId) return;
+
+        const selectedId = memberId || winRateMemberSelect.value;
+        winRateMemberSelect.replaceChildren();
+        const placeholder = document.createElement('option');
+        placeholder.value = '';
+        placeholder.textContent = '사람을 선택하세요';
+        winRateMemberSelect.appendChild(placeholder);
+        (payload.participants || []).forEach(person => {
+          const option = document.createElement('option');
+          option.value = String(person.id);
+          option.textContent = person.name || option.value;
+          winRateMemberSelect.appendChild(option);
+        });
+        winRateMemberSelect.value = selectedId && (payload.participants || []).some(person => String(person.id) === selectedId)
+          ? selectedId
+          : '';
+        if (!winRateMemberSelect.value) {
+          winRateSummary.textContent = `${payload.recordedGames || 0}경기 승패 기록 · 조회할 사람을 선택해주세요.`;
+          const empty = document.createElement('p');
+          empty.className = 'notice';
+          empty.textContent = '사람을 선택하면 파트너별 승률을 확인할 수 있습니다.';
+          winRateList.appendChild(empty);
+          return;
+        }
+
+        const partners = Array.isArray(payload.partners) ? payload.partners : [];
+        winRateSummary.textContent = `전체 승패 기록 ${payload.recordedGames || 0}경기 · 선택자 출전 ${payload.selectedGames || 0}경기 · 파트너 ${partners.length}명`;
+        if (!partners.length) {
+          const empty = document.createElement('p');
+          empty.className = 'notice';
+          empty.textContent = Number(payload.selectedGames) > 0
+            ? '선택자는 승리 팀이 기록된 경기에 출전했지만 파트너 집계가 없습니다. 대진표의 지난 게임에서 승리 팀 표시를 확인해주세요.'
+            : '이 사람의 승리 팀이 기록된 완료 경기가 없습니다. 지난 게임에 팀 A/B 승리가 표시되는 경기만 승률에 반영됩니다.';
+          winRateList.appendChild(empty);
+          return;
+        }
+        partners.forEach(partner => {
+          const row = document.createElement('div');
+          row.className = 'win-rate-row';
+          const name = document.createElement('div');
+          name.className = 'win-rate-partner';
+          name.textContent = partner.name;
+          const bar = document.createElement('div');
+          bar.className = 'win-rate-bar';
+          const fill = document.createElement('span');
+          fill.style.width = `${Math.max(0, Math.min(100, partner.winRate * 100))}%`;
+          bar.appendChild(fill);
+          const value = document.createElement('div');
+          value.className = 'win-rate-value';
+          value.textContent = `${partner.wins}승 ${partner.losses}패 · ${partner.games}게임 · ${(partner.winRate * 100).toFixed(1)}%`;
+          row.append(name, bar, value);
+          winRateList.appendChild(row);
+        });
+      } catch (error) {
+        if (requestId !== winRateRequestId) return;
+        const message = error.message || '승률 기록을 불러오지 못했습니다.';
+        winRateSummary.textContent = message.includes('알 수 없는 요청')
+          ? '승률 조회 API가 서버에 없습니다. GoogleAppsScript_일일출석.gs를 업데이트하고 웹 앱을 새 버전으로 배포해주세요.'
+          : message;
+      }
+    }
+
+    function updateAutoRefreshBadge(statusText = '') {
+      const badge = document.getElementById('lastRefreshTimeBadge');
+      if (!badge) return;
+      if (statusText) {
+        badge.textContent = statusText;
+        return;
+      }
+      if (!lastRefreshTime) {
+        badge.textContent = '🕒 자동갱신: 연결 중';
+        return;
+      }
+      const prefix = lastRefreshFailed ? '재시도' : '갱신';
+      const suffix = lastRefreshFailed
+        ? `${secondsUntilNextRefresh}초 후 재시도`
+        : `${secondsUntilNextRefresh}초 후`;
+      badge.textContent = `${prefix} ${lastRefreshTime} · ${suffix}`;
+    }
+
+    function scheduleNextRefresh(delayMs = SYNC_INTERVAL_MS) {
+      if (!autoRefreshActive) return;
+      if (autoRefreshTimerId !== null) clearTimeout(autoRefreshTimerId);
+      secondsUntilNextRefresh = Math.max(1, Math.ceil(delayMs / 1000));
+      updateAutoRefreshBadge();
+      autoRefreshTimerId = setTimeout(() => loadAttendance(true), delayMs);
+    }
+
+    function setActiveTab(tabName) {
+      if (!['attendance', 'bracket', 'matchups', 'winrates', 'records'].includes(tabName)) return;
+      document.querySelectorAll('.tab-button').forEach(button => {
+        const active = button.dataset.tab === tabName;
+        button.classList.toggle('active', active);
+        button.setAttribute('aria-current', active ? 'page' : 'false');
+      });
+      document.getElementById('attendancePanel').hidden = tabName !== 'attendance';
+      document.getElementById('bracketPanel').hidden = tabName !== 'bracket';
+      document.getElementById('matchupsPanel').hidden = tabName !== 'matchups';
+      document.getElementById('winRatesPanel').hidden = tabName !== 'winrates';
+      document.getElementById('recordsPanel').hidden = tabName !== 'records';
+      saveScreenPreferences(tabName);
+      if (tabName === 'bracket') {
+        state.bracketNeedsScroll = true;
+        renderDailyBracket(true);
+      }
+      if (tabName === 'matchups') renderMatchups();
+      if (tabName === 'winrates') loadPartnerWinRates(winRateMemberSelect.value);
+      if (tabName === 'records') loadMonthlyAttendance();
+    }
+
+    function getVisibleMembers() {
+      const keyword = searchInput.value.trim().toLocaleLowerCase('ko');
+      const filter = attendanceFilter.value;
+      return state.members.filter(member => {
+        const checkedIn = state.checkedInIds.has(member.id);
+        if (keyword && !member.name.toLocaleLowerCase('ko').includes(keyword)) return false;
+        if (filter === 'attended' && !checkedIn) return false;
+        if (filter === 'absent' && checkedIn) return false;
+        return true;
+      });
+    }
+
+    function renderAttendance() {
+      const attendedCount = state.checkedInIds.size;
+      const canEdit = isTodaySelected();
+      const guestCount = state.members.reduce((count, member) => count + (member.isGuest ? 1 : 0), 0);
+      const gamesPlayedByMember = new Map();
+      state.dailyGames.forEach(game => {
+        if (game.status !== 'completed' || !Array.isArray(game.teams)) return;
+        const playerIds = new Set(game.teams.flat().map(player => player.id));
+        playerIds.forEach(id => gamesPlayedByMember.set(id, (gamesPlayedByMember.get(id) || 0) + 1));
+      });
+      document.getElementById('totalCount').textContent = String(state.members.length);
+      document.getElementById('attendedCount').textContent = String(attendedCount);
+      document.getElementById('absentCount').textContent = String(Math.max(0, state.members.length - attendedCount));
+      document.getElementById('guestCount').textContent = String(guestCount);
+      addGuestButton.hidden = !canEdit;
+      addGuestButton.disabled = state.isGuestMutation;
+      memberList.replaceChildren();
+
+      const members = getVisibleMembers();
+      if (!members.length) {
+        const empty = document.createElement('div');
+        empty.className = 'empty-state';
+        empty.textContent = state.members.length ? '검색 조건에 맞는 회원이 없습니다.' : '연결 후 회원 목록을 불러옵니다.';
+        memberList.appendChild(empty);
+        return;
+      }
+
+      members.forEach(member => {
+        const checkedIn = state.checkedInIds.has(member.id);
+        const allocationPaused = state.allocationPausedIds.has(member.id);
+        const card = document.createElement('div');
+        card.className = `member-chip${checkedIn ? ' checked' : ''}${allocationPaused ? ' allocation-paused' : ''}${member.isGuest ? ' guest-chip' : ''}`;
+        const selectButton = document.createElement('button');
+        selectButton.type = 'button';
+        selectButton.className = 'member-select';
+        selectButton.setAttribute('aria-pressed', String(checkedIn));
+        selectButton.disabled = !canEdit || state.pendingIds.has(member.id) || state.isGuestMutation || state.isGameMutation;
+        selectButton.addEventListener('click', () => {
+          if (canEdit) setMemberAttendance(member, !checkedIn);
+        });
+
+        const top = document.createElement('span');
+        top.className = 'chip-top';
+        const name = document.createElement('span');
+        name.className = 'chip-name';
+        name.textContent = `${checkedIn ? '✅' : '⬜'} ${member.name}`;
+        const badges = document.createElement('span');
+        badges.className = 'chip-badges';
+        const genderBadge = document.createElement('span');
+        genderBadge.className = `badge ${member.gender === '여' ? 'badge-f' : 'badge-m'}`;
+        genderBadge.textContent = member.gender || '미정';
+        badges.appendChild(genderBadge);
+        if (member.isGuest) {
+          const guestBadge = document.createElement('span');
+          guestBadge.className = 'badge badge-guest';
+          guestBadge.textContent = '대타';
+          badges.appendChild(guestBadge);
+        }
+        top.append(name, badges);
+
+        const sub = document.createElement('span');
+        sub.className = 'chip-sub';
+        const info = document.createElement('span');
+        info.className = 'chip-info-text';
+        const grade = String(member.grade || 'C').toUpperCase();
+        info.textContent = `${member.age || '40대'} · ${grade}급 (${getAttendanceSkillScore(member)} 점)`;
+        const attendanceState = document.createElement('span');
+        attendanceState.className = 'attendance-state';
+        attendanceState.textContent = checkedIn
+          ? allocationPaused ? '출석 · 배정 대기' : '출석'
+          : '미출석';
+        sub.append(info, attendanceState);
+
+        const details = document.createElement('span');
+        details.className = 'member-details';
+        const events = Array.isArray(state.attendanceEvents[member.id])
+          ? state.attendanceEvents[member.id]
+          : [];
+        const checkInTimes = events
+          .filter(event => event.action === '출석')
+          .map(event => formatAttendanceEventTime(event.changedAt));
+        const releaseTimes = events
+          .filter(event => event.action === '해제')
+          .map(event => formatAttendanceEventTime(event.changedAt));
+        const history = document.createElement('span');
+        history.className = 'member-details-line';
+        history.textContent =
+          `출석: ${checkInTimes.length ? checkInTimes.join(', ') : '-'} / ` +
+          `해제: ${releaseTimes.length ? releaseTimes.join(', ') : '-'}`;
+        details.appendChild(history);
+        const gamesPlayed = document.createElement('span');
+        gamesPlayed.className = 'member-details-line';
+        gamesPlayed.textContent = `게임수 : ${gamesPlayedByMember.get(member.id) || 0} 게임`;
+        details.appendChild(gamesPlayed);
+
+        selectButton.append(top, sub, details);
+        card.appendChild(selectButton);
+
+        if (checkedIn && canEdit) {
+          const allocationButton = document.createElement('button');
+          allocationButton.type = 'button';
+          allocationButton.className = `allocation-pause-button${allocationPaused ? ' is-paused' : ''}`;
+          allocationButton.textContent = allocationPaused ? '배정 재개' : '배정 대기';
+          allocationButton.disabled = state.isGameMutation || state.isGuestMutation || state.pendingIds.has(member.id);
+          allocationButton.setAttribute('aria-label', `${member.name} ${allocationPaused ? '대진 배정 재개' : '대진 배정 대기'}`);
+          allocationButton.addEventListener('click', () => setGameAllocationPaused(member, !allocationPaused));
+          card.appendChild(allocationButton);
+        }
+
+        if (member.isGuest && canEdit) {
+          const removeButton = document.createElement('button');
+          removeButton.type = 'button';
+          removeButton.className = 'guest-remove';
+          removeButton.textContent = '삭제';
+          removeButton.setAttribute('aria-label', `${member.name} 삭제`);
+          removeButton.disabled = state.isGuestMutation || state.pendingIds.has(member.id);
+          removeButton.addEventListener('click', () => removeVirtualGuest(member));
+          card.appendChild(removeButton);
+        }
+        memberList.appendChild(card);
+      });
+    }
+
+    async function fetchAttendanceSnapshot(date) {
+      const separator = DAILY_ATTENDANCE_SCRIPT_URL.includes('?') ? '&' : '?';
+      const response = await fetch(
+        `${DAILY_ATTENDANCE_SCRIPT_URL}${separator}action=load&date=${encodeURIComponent(date)}&_=${Date.now()}`,
+        { method: 'GET', cache: 'no-store' }
+      );
+      if (!response.ok) throw new Error(`회원 목록 요청에 실패했습니다 (HTTP ${response.status}).`);
+
+      let payload;
+      try {
+        payload = await response.json();
+      } catch {
+        throw new Error('Apps Script 응답을 읽을 수 없습니다. 웹 앱 배포 URL을 확인해주세요.');
+      }
+      if (!payload || !payload.ok) {
+        throw new Error((payload && payload.message) || '출석 정보를 불러오지 못했습니다.');
+      }
+      return payload;
+    }
+
+    function renderMonthlyAttendance(payload, month) {
+      const members = Array.isArray(payload.members) ? payload.members : [];
+      if (!members.length) {
+        const empty = document.createElement('div');
+        empty.className = 'monthly-empty';
+        empty.textContent = '표시할 회원이 없습니다.';
+        monthlyTableWrap.replaceChildren(empty);
+        return;
+      }
+
+      const [yearText, monthText] = month.split('-');
+      const year = Number(yearText);
+      const monthNumber = Number(monthText);
+      const dayCount = new Date(Date.UTC(year, monthNumber, 0)).getUTCDate();
+      const today = seoulDateString();
+      const table = document.createElement('table');
+      table.className = 'monthly-table';
+      const thead = document.createElement('thead');
+      const headerRow = document.createElement('tr');
+      const nameHeading = document.createElement('th');
+      nameHeading.className = 'name-column';
+      nameHeading.scope = 'col';
+      nameHeading.textContent = '이름';
+      headerRow.appendChild(nameHeading);
+
+      for (let day = 1; day <= dayCount; day++) {
+        const dateKey = `${month}-${String(day).padStart(2, '0')}`;
+        const weekday = new Date(Date.UTC(year, monthNumber - 1, day))
+          .toLocaleDateString('ko-KR', { weekday: 'short', timeZone: 'UTC' });
+        const heading = document.createElement('th');
+        heading.scope = 'col';
+        heading.textContent = `${day}\n${weekday}`;
+        if (dateKey === today) heading.classList.add('today-column');
+        headerRow.appendChild(heading);
+      }
+      thead.appendChild(headerRow);
+      table.appendChild(thead);
+
+      const tbody = document.createElement('tbody');
+      const attendanceByMember = payload.attendanceByMember || {};
+      members.forEach(member => {
+        const row = document.createElement('tr');
+        const nameCell = document.createElement('th');
+        nameCell.className = 'name-column';
+        nameCell.scope = 'row';
+        nameCell.textContent = member.name;
+        row.appendChild(nameCell);
+
+        const memberDays = attendanceByMember[member.id] || {};
+        for (let day = 1; day <= dayCount; day++) {
+          const dateKey = `${month}-${String(day).padStart(2, '0')}`;
+          const record = memberDays[dateKey];
+          const cell = document.createElement('td');
+          if (dateKey === today) cell.classList.add('today-column');
+          if (record && record.attended) {
+            cell.classList.add('attended');
+            cell.textContent = '✓';
+            const checkInTimes = Array.isArray(record.checkInTimes) ? record.checkInTimes : [];
+            const releaseTimes = Array.isArray(record.releaseTimes) ? record.releaseTimes : [];
+            const firstCheckIn = checkInTimes.length ? new Date(checkInTimes[0]) : null;
+            if (firstCheckIn && !Number.isNaN(firstCheckIn.getTime())) {
+              const time = document.createElement('small');
+              time.textContent = firstCheckIn.toLocaleTimeString('ko-KR', {
+                timeZone: 'Asia/Seoul',
+                hourCycle: 'h23',
+                hour: '2-digit',
+                minute: '2-digit'
+              });
+              cell.appendChild(time);
+            }
+            cell.title = [
+              `출석: ${checkInTimes.length ? checkInTimes.map(formatAttendanceEventTime).join(', ') : '-'}`,
+              `해제: ${releaseTimes.length ? releaseTimes.map(formatAttendanceEventTime).join(', ') : '-'}`
+            ].join('\n');
+          } else {
+            cell.textContent = '';
+          }
+          row.appendChild(cell);
+        }
+        tbody.appendChild(row);
+      });
+
+      table.appendChild(tbody);
+      monthlyTableWrap.replaceChildren(table);
+    }
+
+    async function loadMonthlyAttendance(silent = false) {
+      const month = recordMonthInput.value;
+      if (!month) return;
+      const requestId = ++monthlyRequestId;
+      if (!silent) beginSyncOverlay(`${month} 출석 기록을 불러오고 있습니다.`);
+      if (!silent) recordStatus.textContent = `${month} 출석 기록을 불러오는 중…`;
+
+      const separator = DAILY_ATTENDANCE_SCRIPT_URL.includes('?') ? '&' : '?';
+      try {
+        const response = await fetch(
+          `${DAILY_ATTENDANCE_SCRIPT_URL}${separator}action=month&month=${encodeURIComponent(month)}&_=${Date.now()}`,
+          { method: 'GET', cache: 'no-store' }
+        );
+        if (!response.ok) throw new Error(`월별 기록 요청에 실패했습니다 (HTTP ${response.status}).`);
+        const payload = await response.json();
+        if (!payload || !payload.ok) {
+          throw new Error((payload && payload.message) || '월별 출석 기록을 불러오지 못했습니다.');
+        }
+        if (requestId !== monthlyRequestId || month !== recordMonthInput.value) return;
+        renderMonthlyAttendance(payload, month);
+        const memberCount = Array.isArray(payload.members) ? payload.members.length : 0;
+        recordStatus.textContent = `${month} · ${memberCount}명 · 마지막 갱신 ${getCurrentRefreshTimeStr()}`;
+        recordStatus.className = 'status-line success';
+      } catch (error) {
+        if (requestId !== monthlyRequestId || month !== recordMonthInput.value) return;
+        recordStatus.textContent = error.message || '월별 출석 기록을 불러오지 못했습니다.';
+        recordStatus.className = 'status-line error';
+      } finally {
+        if (!silent) endSyncOverlay();
+      }
+    }
+
+    async function setGameAllocationPaused(member, paused) {
+      if (!isTodaySelected() || state.isGameMutation || state.isGuestMutation || !state.checkedInIds.has(member.id)) return;
+      const isInCurrentGame = state.dailyGames.some(game => game.status === 'current' &&
+        game.teams.flat().some(player => player.id === member.id)
+      );
+      const request = {
+        action: 'setGameAllocationPause',
+        date: dateInput.value,
+        memberId: member.id,
+        paused: paused
+      };
+      state.isGameMutation = true;
+      beginSyncOverlay(paused ? `${member.name}의 대진 배정을 보류하고 있습니다.` : `${member.name}의 대진 배정을 재개하고 있습니다.`);
+      renderAttendance();
+      renderDailyBracket();
+      try {
+        const result = await postDailyGameMutation(request, payload =>
+          Array.isArray(payload.allocationPausedIds) &&
+          new Set(payload.allocationPausedIds).has(member.id) === paused
+        );
+        if (result && Array.isArray(result.allocationPausedIds)) {
+          state.allocationPausedIds = new Set(result.allocationPausedIds);
+        }
+        await refreshAttendanceAfterUserChange();
+        setStatus(paused
+          ? isInCurrentGame
+            ? `${member.name}은(는) 현재 게임을 마친 뒤 배정 대기 상태가 됩니다.`
+            : `${member.name}을(를) 출석 상태로 두고 대진 배정을 보류했습니다.`
+          : `${member.name}의 대진 배정을 재개했습니다.`, 'success');
+      } catch (error) {
+        setStatus(error.message || '대진 배정 대기 상태를 변경하지 못했습니다.', 'error');
+      } finally {
+        state.isGameMutation = false;
+        renderAttendance();
+        renderDailyBracket();
+        endSyncOverlay();
+      }
+    }
+
+    async function loadAttendance(silent = false) {
+      dateInput.max = seoulDateString();
+      bracketDateInput.max = dateInput.max;
+      matchupDateInput.max = dateInput.max;
+      if (state.isLoading) return;
+      if (state.pendingIds.size) {
+        scheduleNextRefresh(1000);
+        return;
+      }
+
+      state.isLoading = true;
+      const requestedDate = dateInput.value;
+      if (!silent) setStatus('출석 현황을 불러오는 중…');
+      updateAutoRefreshBadge('🕒 동기화 중...');
+      try {
+        const payload = await fetchAttendanceSnapshot(requestedDate);
+        if (requestedDate !== dateInput.value) return;
+        state.members = Array.isArray(payload.members) ? payload.members : [];
+        state.dailyGames = Array.isArray(payload.games) ? payload.games : [];
+        state.manualGameSettings = payload.manualGameSettings && typeof payload.manualGameSettings === 'object'
+          ? payload.manualGameSettings
+          : { priorityPlayerIds: [], partnerIds: [], partnerScope: '' };
+        if (Array.isArray(payload.courts)) {
+          const courts = payload.courts.map(Number);
+          if (!courts.length || courts.some(court => !Number.isInteger(court) || court < 1 || court > 4) ||
+              new Set(courts).size !== courts.length) {
+            throw new Error('운영 코트 응답이 올바르지 않습니다.');
+          }
+          state.courtNumbers = courts.sort((a, b) => a - b);
+        } else if (payload.courtCount !== undefined) {
+          const courtCount = Number(payload.courtCount);
+          if (!Number.isInteger(courtCount) || courtCount < 1 || courtCount > 8) {
+            throw new Error('운영 코트 수 응답이 올바르지 않습니다.');
+          }
+          state.courtNumbers = Array.from({ length: Math.min(courtCount, 4) }, (_, index) => index + 1);
+        } else {
+          state.courtNumbers = [1];
+        }
+        const memberIds = new Set(state.members.map(member => member.id));
+        state.checkedInIds = new Set(
+          (Array.isArray(payload.checkedInIds) ? payload.checkedInIds : [])
+            .filter(memberId => memberIds.has(memberId))
+        );
+        state.allocationPausedIds = new Set(
+          (Array.isArray(payload.allocationPausedIds) ? payload.allocationPausedIds : [])
+            .filter(memberId => memberIds.has(memberId))
+        );
+        state.attendanceEvents = payload.attendanceEvents && typeof payload.attendanceEvents === 'object'
+          ? Object.keys(payload.attendanceEvents).reduce((events, memberId) => {
+            if (memberIds.has(memberId) && Array.isArray(payload.attendanceEvents[memberId])) {
+              events[memberId] = payload.attendanceEvents[memberId];
+            }
+            return events;
+          }, {})
+          : {};
+        renderAttendance();
+        const scrollPastGames = state.bracketNeedsScroll ||
+          (!state.gamesLoaded && !document.getElementById('bracketPanel').hidden);
+        renderDailyBracket(scrollPastGames);
+        if (!document.getElementById('matchupsPanel').hidden) renderMatchups();
+        state.bracketNeedsScroll = false;
+        state.gamesLoaded = true;
+        lastRefreshTime = getCurrentRefreshTimeStr();
+        lastRefreshFailed = false;
+        secondsUntilNextRefresh = 60;
+        setStatus(`동기화 완료 · ${lastRefreshTime}`, 'success');
+      } catch (error) {
+        if (requestedDate !== dateInput.value) return;
+        lastRefreshTime = getCurrentRefreshTimeStr();
+        lastRefreshFailed = true;
+        secondsUntilNextRefresh = 60;
+        setStatus(error.message || '출석 정보를 불러오지 못했습니다.', 'error');
+      } finally {
+        state.isLoading = false;
+        if (!document.getElementById('recordsPanel').hidden) loadMonthlyAttendance(true);
+        if (refreshDateAfterCurrent) {
+          refreshDateAfterCurrent = false;
+          if (autoRefreshTimerId !== null) clearTimeout(autoRefreshTimerId);
+          autoRefreshTimerId = null;
+          await loadAttendance(true);
+        } else if (autoRefreshActive) {
+          scheduleNextRefresh(SYNC_INTERVAL_MS);
+        }
+        finishAttendanceRefreshWaiters();
+      }
+    }
+
+    async function verifyAttendanceWrite(date, memberId, checkedIn) {
+      const payload = await fetchAttendanceSnapshot(date);
+      const saved = new Set(Array.isArray(payload.checkedInIds) ? payload.checkedInIds : []).has(memberId);
+      return saved === checkedIn;
+    }
+
+    async function saveAttendance(memberId, checkedIn, date) {
+      const body = JSON.stringify({
+        action: 'setAttendance',
+        date,
+        memberId,
+        checkedIn
+      });
+
+      let response;
+      try {
+        response = await fetch(DAILY_ATTENDANCE_SCRIPT_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body
+        });
+      } catch (networkError) {
+        let verificationErrorMessage = '';
+        try {
+          if (await verifyAttendanceWrite(date, memberId, checkedIn)) return;
+        } catch (error) {
+          verificationErrorMessage = error.message || String(error);
+        }
+
+        try {
+          const fallbackResponse = await fetch(DAILY_ATTENDANCE_SCRIPT_URL, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body
+          });
+          if (fallbackResponse.type !== 'opaque' && !fallbackResponse.ok) {
+            throw new Error(`출석 저장 요청에 실패했습니다 (HTTP ${fallbackResponse.status}).`);
+          }
+        } catch (fallbackError) {
+          throw new Error(
+            `출석 저장 통신에 실패했습니다: ${networkError.message || networkError}. ` +
+            `${fallbackError.message || fallbackError}`
+          );
+        }
+
+        try {
+          if (await verifyAttendanceWrite(date, memberId, checkedIn)) return;
+        } catch (error) {
+          throw new Error(
+            `저장 여부를 확인할 수 없습니다: ${error.message || error}. ` +
+            (verificationErrorMessage ? `첫 확인 오류: ${verificationErrorMessage}` : '')
+          );
+        }
+        throw new Error(
+          `저장 여부를 확인하지 못했습니다: ${networkError.message || networkError}`
+        );
+      }
+
+      let result;
+      try {
+        result = await response.json();
+      } catch {
+        if (await verifyAttendanceWrite(date, memberId, checkedIn)) return null;
+        throw new Error('저장 응답을 확인할 수 없습니다. Apps Script 배포 권한과 URL을 확인해주세요.');
+      }
+      if (!response.ok || !result || !result.ok) {
+        throw new Error((result && result.message) || `출석 저장에 실패했습니다 (HTTP ${response.status}).`);
+      }
+      return result;
+    }
+
+    async function postGuestMutation(request, isApplied) {
+      const body = JSON.stringify(request);
+      let response;
+      try {
+        response = await fetch(DAILY_ATTENDANCE_SCRIPT_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body
+        });
+      } catch (networkError) {
+        try {
+          await fetch(DAILY_ATTENDANCE_SCRIPT_URL, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body
+          });
+        } catch (fallbackError) {
+          throw new Error(
+            `가상 게스트 저장 통신에 실패했습니다: ${networkError.message || networkError}. ` +
+            `${fallbackError.message || fallbackError}`
+          );
+        }
+        const snapshot = await fetchAttendanceSnapshot(request.date);
+        if (isApplied(snapshot)) return null;
+        throw new Error('가상 게스트 저장 여부를 확인하지 못했습니다.');
+      }
+
+      let result;
+      try {
+        result = await response.json();
+      } catch {
+        const snapshot = await fetchAttendanceSnapshot(request.date);
+        if (isApplied(snapshot)) return null;
+        throw new Error('가상 게스트 저장 응답을 확인할 수 없습니다.');
+      }
+      if (!response.ok || !result || !result.ok) {
+        throw new Error((result && result.message) || `가상 게스트 요청에 실패했습니다 (HTTP ${response.status}).`);
+      }
+      return result;
+    }
+
+    async function postDailyGameMutation(request, isApplied) {
+      const body = JSON.stringify(request);
+      let response;
+      try {
+        response = await fetch(DAILY_ATTENDANCE_SCRIPT_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body
+        });
+      } catch (networkError) {
+        try {
+          await fetch(DAILY_ATTENDANCE_SCRIPT_URL, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body
+          });
+        } catch (fallbackError) {
+          throw new Error(
+            `대진 변경 저장 통신에 실패했습니다: ${networkError.message || networkError}. ` +
+            `${fallbackError.message || fallbackError}`
+          );
+        }
+        const snapshot = await fetchAttendanceSnapshot(request.date);
+        if (isApplied(snapshot)) return null;
+        throw new Error('대진 변경 저장 여부를 확인하지 못했습니다.');
+      }
+
+      let result;
+      try {
+        result = await response.json();
+      } catch {
+        const snapshot = await fetchAttendanceSnapshot(request.date);
+        if (isApplied(snapshot)) return null;
+        throw new Error('대진 변경 저장 응답을 확인할 수 없습니다.');
+      }
+      if (!response.ok || !result || !result.ok) {
+        throw new Error((result && result.message) || `대진 변경에 실패했습니다 (HTTP ${response.status}).`);
+      }
+      if (typeof isApplied === 'function' && !isApplied(result)) {
+        const snapshot = await fetchAttendanceSnapshot(request.date);
+        if (isApplied(snapshot)) return null;
+        if (request.action === 'advanceGame' && [0, 1].includes(Number(request.winnerTeam))) {
+          throw new Error('승리 팀 기록 기능이 서버에 반영되지 않았습니다. GoogleAppsScript_일일출석.gs를 업데이트하고 웹 앱을 새 버전으로 배포해주세요.');
+        }
+        throw new Error('대진 변경 결과가 서버에 반영되지 않았습니다. 새로고침 후 다시 시도해주세요.');
+      }
+      return result;
+    }
+
+    async function changeDailyGame(action, targetGameNo, winnerTeam) {
+      if (state.isGameMutation) return;
+      if (!isTodaySelected()) {
+        setStatus('오늘 날짜의 게임만 변경할 수 있습니다.', 'error');
+        return;
+      }
+
+      const currentGame = state.dailyGames.find(game =>
+        game.status === 'current' && game.gameNo === targetGameNo
+      );
+      const completedGames = state.dailyGames
+        .filter(game => game.status === 'completed')
+        .sort((a, b) =>
+          (new Date(b.completedAt).getTime() || 0) -
+            (new Date(a.completedAt).getTime() || 0) ||
+          b.gameNo - a.gameNo
+        );
+      const previousGame = completedGames[0];
+      if (action === 'advance' && !currentGame) return;
+      if (action === 'undo' && !previousGame) return;
+
+      const requestId = `game_${Date.now()}_${Math.random().toString(36).slice(2, 12)}`;
+      const request = action === 'advance'
+        ? {
+          action: 'advanceGame',
+          date: dateInput.value,
+          requestId: requestId,
+          expectedCurrentGameNo: currentGame.gameNo,
+          winnerTeam: winnerTeam
+        }
+        : {
+          action: 'undoGameAdvance',
+          date: dateInput.value,
+          requestId: requestId,
+          expectedCompletedGameNo: previousGame.gameNo
+        };
+
+      state.isGameMutation = true;
+      beginSyncOverlay(action === 'advance'
+        ? `${currentGame.gameNo}게임을 완료 처리하고 대진을 갱신하고 있습니다.`
+        : '이전 게임으로 되돌리고 대진을 갱신하고 있습니다.');
+      renderDailyBracket();
+      try {
+        await postDailyGameMutation(request, payload => {
+          const targetGameNo = action === 'advance' ? currentGame.gameNo : previousGame.gameNo;
+          return Array.isArray(payload.games) && payload.games.some(game =>
+            game.gameNo === targetGameNo &&
+            (action === 'advance'
+              ? game.status === 'completed' && game.winnerTeam === winnerTeam
+              : game.status === 'current' || game.status === 'waiting')
+          );
+        });
+        state.bracketNeedsScroll = true;
+        await refreshAttendanceAfterUserChange();
+        setStatus(action === 'advance'
+          ? `${currentGame.gameNo}게임 팀 ${winnerTeam === 0 ? 'A' : 'B'} 승리로 기록했습니다.`
+          : '이전 게임으로 되돌렸습니다.', 'success');
+      } catch (error) {
+        setStatus(error.message || '게임 진행을 변경하지 못했습니다.', 'error');
+      } finally {
+        state.isGameMutation = false;
+        renderDailyBracket();
+        endSyncOverlay();
+      }
+    }
+
+    async function changeDailyGameCourts(courts) {
+      if (state.isGameMutation) return;
+      if (!isTodaySelected()) {
+        setStatus('오늘 날짜의 운영 코트만 변경할 수 있습니다.', 'error');
+        return;
+      }
+      if (!courts.length) {
+        setStatus('운영 코트는 최소 1개 선택해주세요.', 'error');
+        renderDailyBracket();
+        return;
+      }
+      if (courts.some(court => !Number.isInteger(court) || court < 1 || court > 4) ||
+          new Set(courts).size !== courts.length) {
+        setStatus('운영 코트 선택이 올바르지 않습니다.', 'error');
+        return;
+      }
+      const selectedCourts = [...courts].sort((a, b) => a - b);
+
+      state.isGameMutation = true;
+      beginSyncOverlay('선택한 코트에 맞춰 대기 대진을 다시 편성하고 있습니다.');
+      renderDailyBracket();
+      try {
+        await postDailyGameMutation({
+          action: 'setGameCourts',
+          date: dateInput.value,
+          courts: selectedCourts
+        }, payload => Array.isArray(payload.courts) &&
+          payload.courts.map(Number).join(',') === selectedCourts.join(','));
+        await refreshAttendanceAfterUserChange();
+        setStatus(`${selectedCourts.map(court => `${court}번`).join(', ')} 코트를 운영하도록 설정했습니다.`, 'success');
+      } catch (error) {
+        setStatus(error.message || '운영 코트를 변경하지 못했습니다.', 'error');
+      } finally {
+        state.isGameMutation = false;
+        renderDailyBracket();
+        endSyncOverlay();
+      }
+    }
+
+    async function createVirtualGuest() {
+      if (!isTodaySelected()) {
+        setStatus('오늘 날짜에만 가상 게스트를 추가할 수 있습니다.', 'error');
+        return;
+      }
+      if (state.isGuestMutation) return;
+
+      guestDialog.close();
+      beginSyncOverlay('가상 게스트를 추가하고 출석 정보를 갱신하고 있습니다.');
+      state.isGuestMutation = true;
+      guestDialogStatus.textContent = '가상 게스트를 추가하는 중…';
+      guestDialogStatus.className = 'status-line';
+      renderAttendance();
+      const memberId = `guest_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+      const request = {
+        action: 'addVirtualGuest',
+        date: dateInput.value,
+        memberId: memberId,
+        gender: document.getElementById('guestGender').value,
+        age: document.getElementById('guestAge').value,
+        grade: document.getElementById('guestGrade').value
+      };
+
+      try {
+        await postGuestMutation(request, payload =>
+          Array.isArray(payload.members) && payload.members.some(member => member.id === memberId)
+        );
+        guestForm.reset();
+        await refreshAttendanceAfterUserChange();
+        setStatus('가상 게스트를 출석 목록에 추가했습니다.', 'success');
+      } catch (error) {
+        guestDialogStatus.textContent = error.message || '가상 게스트를 추가하지 못했습니다.';
+        guestDialogStatus.className = 'status-line error';
+        guestDialog.showModal();
+      } finally {
+        state.isGuestMutation = false;
+        renderAttendance();
+        finishQueuedAttendanceOverlay();
+        endSyncOverlay();
+      }
+    }
+
+    async function removeVirtualGuest(member) {
+      if (!isTodaySelected()) {
+        setStatus('오늘 날짜의 가상 게스트만 삭제할 수 있습니다.', 'error');
+        return;
+      }
+      if (state.isGuestMutation || !confirm(`${member.name}을(를) 오늘 출석 목록에서 삭제할까요?`)) return;
+
+      beginSyncOverlay(`${member.name} 가상 게스트를 삭제하고 출석 정보를 갱신하고 있습니다.`);
+      state.isGuestMutation = true;
+      renderAttendance();
+      try {
+        await postGuestMutation({
+          action: 'removeVirtualGuest',
+          date: dateInput.value,
+          memberId: member.id
+        }, payload => !Array.isArray(payload.members) || !payload.members.some(item => item.id === member.id));
+        await refreshAttendanceAfterUserChange();
+        setStatus(`${member.name}을(를) 출석 목록에서 삭제했습니다.`, 'success');
+      } catch (error) {
+        setStatus(error.message || '가상 게스트를 삭제하지 못했습니다.', 'error');
+      } finally {
+        state.isGuestMutation = false;
+        renderAttendance();
+        finishQueuedAttendanceOverlay();
+        endSyncOverlay();
+      }
+    }
+
+    async function setMemberAttendance(member, checkedIn) {
+      if (!isTodaySelected()) {
+        setStatus('오늘 날짜의 출석만 수정할 수 있습니다.', 'error');
+        return;
+      }
+      if (state.pendingIds.has(member.id)) return;
+      const date = dateInput.value;
+      const wasCheckedIn = state.checkedInIds.has(member.id);
+      if (wasCheckedIn === checkedIn) return;
+
+      beginSyncOverlay(`${member.name} 회원의 출석 상태를 저장하고 있습니다.`);
+      state.pendingIds.add(member.id);
+      if (checkedIn) state.checkedInIds.add(member.id);
+      else state.checkedInIds.delete(member.id);
+      renderAttendance();
+      setStatus(`${member.name} 회원 출석 상태 저장 중…`);
+
+      try {
+        const result = await saveAttendance(member.id, checkedIn, date);
+        if (result && result.excludedShortAttendance) {
+          setStatus('1분 이내 출석 후 해제되어 출석 기록에서 제외했습니다.', 'success');
+        } else {
+          setStatus(`${member.name} 회원 ${checkedIn ? '출석 체크' : '출석 해제'} 완료 · 다른 기기에는 1분 내 반영됩니다.`, 'success');
+        }
+      } catch (error) {
+        if (wasCheckedIn) state.checkedInIds.add(member.id);
+        else state.checkedInIds.delete(member.id);
+        setStatus(error.message || '출석 상태를 저장하지 못했습니다.', 'error');
+      } finally {
+        state.pendingIds.delete(member.id);
+        renderAttendance();
+        await refreshAttendanceAfterUserChange();
+        finishQueuedAttendanceOverlay();
+        endSyncOverlay();
+      }
+    }
+
+    document.querySelectorAll('.tab-button').forEach(button => {
+      button.addEventListener('click', () => setActiveTab(button.dataset.tab));
+    });
+    matchupMemberSelect.addEventListener('change', () => {
+      selectedMatchupMemberId = matchupMemberSelect.value;
+      renderMatchups();
+    });
+    deleteMatchupRecordsButton.addEventListener('click', deleteMatchupRecords);
+    winRateMemberSelect.addEventListener('change', () => loadPartnerWinRates(winRateMemberSelect.value));
+    window.addEventListener('resize', () => {
+      if (!document.getElementById('matchupsPanel').hidden) renderMatchups();
+    });
+    manualPlayerSelects.forEach(select => select.addEventListener('change', updateManualGameControls));
+    manualPlayerCount.addEventListener('change', updateManualGameControls);
+    manualPartnerSelects.forEach(select => select.addEventListener('change', updateManualGameControls));
+    enableManualPartners.addEventListener('change', updateManualGameControls);
+    applyManualGameButton.addEventListener('click', applyManualGameSelection);
+    document.getElementById('refreshButton').addEventListener('click', () => {
+      requestManualAttendanceRefresh('출석 현황을 갱신하고 있습니다.');
+    });
+    matchupDateInput.addEventListener('change', () => {
+      if (!matchupDateInput.value) return;
+      dateInput.value = matchupDateInput.value;
+      dateInput.dispatchEvent(new Event('change'));
+    });
+    bracketDateInput.addEventListener('change', () => {
+      if (!bracketDateInput.value) return;
+      dateInput.value = bracketDateInput.value;
+      dateInput.dispatchEvent(new Event('change'));
+    });
+    addGuestButton.addEventListener('click', () => {
+      if (!isTodaySelected()) {
+        setStatus('오늘 날짜에만 가상 게스트를 추가할 수 있습니다.', 'error');
+        return;
+      }
+      guestDialogStatus.textContent = '';
+      guestDialogStatus.className = 'status-line';
+      guestDialog.showModal();
+    });
+    document.getElementById('cancelGuestButton').addEventListener('click', () => guestDialog.close());
+    guestForm.addEventListener('submit', event => {
+      event.preventDefault();
+      createVirtualGuest();
+    });
+    dateInput.addEventListener('change', () => {
+      bracketDateInput.value = dateInput.value;
+      matchupDateInput.value = dateInput.value;
+      state.dailyGames = [];
+      state.bracketNeedsScroll = true;
+      saveScreenPreferences();
+      renderAttendance();
+      renderDailyBracket();
+      if (autoRefreshTimerId !== null) clearTimeout(autoRefreshTimerId);
+      autoRefreshTimerId = null;
+      requestManualAttendanceRefresh('선택한 날짜의 출석 정보를 갱신하고 있습니다.');
+    });
+    searchInput.addEventListener('input', () => {
+      renderAttendance();
+      saveScreenPreferences();
+    });
+    attendanceFilter.addEventListener('change', () => {
+      renderAttendance();
+      saveScreenPreferences();
+    });
+
+    const savedScreenPreferences = readScreenPreferences();
+    const today = seoulDateString();
+    const currentMonth = today.slice(0, 7);
+    const savedDate = String(savedScreenPreferences.date || '');
+    const parsedSavedDate = /^\d{4}-\d{2}-\d{2}$/.test(savedDate)
+      ? new Date(`${savedDate}T00:00:00Z`)
+      : null;
+    const validSavedDate = parsedSavedDate &&
+      !Number.isNaN(parsedSavedDate.getTime()) &&
+      parsedSavedDate.toISOString().slice(0, 10) === savedDate &&
+      savedDate <= today;
+    const savedMonth = String(savedScreenPreferences.month || '');
+    const monthParts = savedMonth.match(/^(\d{4})-(\d{2})$/);
+    const validSavedMonth = monthParts &&
+      Number(monthParts[2]) >= 1 &&
+      Number(monthParts[2]) <= 12 &&
+      savedMonth <= currentMonth;
+    const initialTab = ['attendance', 'bracket', 'matchups', 'winrates', 'records'].includes(savedScreenPreferences.tab)
+      ? savedScreenPreferences.tab
+      : 'attendance';
+
+    dateInput.value = validSavedDate ? savedDate : today;
+    dateInput.max = today;
+    bracketDateInput.value = dateInput.value;
+    bracketDateInput.max = today;
+    matchupDateInput.value = dateInput.value;
+    matchupDateInput.max = today;
+    searchInput.value = typeof savedScreenPreferences.search === 'string'
+      ? savedScreenPreferences.search
+      : '';
+    attendanceFilter.value = ['all', 'attended', 'absent'].includes(savedScreenPreferences.filter)
+      ? savedScreenPreferences.filter
+      : 'all';
+    recordMonthInput.max = currentMonth;
+    recordMonthInput.value = validSavedMonth ? savedMonth : currentMonth;
+    renderAttendance();
+    renderDailyBracket();
+    renderMatchups();
+    setActiveTab(initialTab);
+    loadAttendance(true);
+    document.getElementById('refreshRecordsButton').addEventListener('click', () => loadMonthlyAttendance());
+    recordMonthInput.addEventListener('change', () => {
+      saveScreenPreferences();
+      loadMonthlyAttendance();
+    });
+    document.getElementById('previousGameButton').addEventListener('click', () => changeDailyGame('undo'));
+    gameCourtCheckboxes.forEach(checkbox => {
+      checkbox.addEventListener('change', () => {
+        const selectedCourts = gameCourtCheckboxes
+          .filter(item => item.checked)
+          .map(item => Number(item.value));
+        changeDailyGameCourts(selectedCourts);
+      });
+    });
+    autoRefreshCountdownId = window.setInterval(() => {
+      if (!autoRefreshActive || state.isLoading) return;
+      if (secondsUntilNextRefresh > 0) secondsUntilNextRefresh -= 1;
+      updateAutoRefreshBadge();
+    }, 1000);
+    function refreshWhenVisible() {
+      if (document.visibilityState === 'hidden') return;
+      if (autoRefreshTimerId !== null) clearTimeout(autoRefreshTimerId);
+      autoRefreshTimerId = null;
+      loadAttendance(true);
+    }
+    document.addEventListener('visibilitychange', refreshWhenVisible);
+    window.addEventListener('focus', refreshWhenVisible);
+    window.addEventListener('pageshow', refreshWhenVisible);
+  </script>
+</body>
+</html>

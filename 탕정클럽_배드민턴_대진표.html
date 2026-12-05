@@ -1,0 +1,4785 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>배드민턴 월례모임 대진표 프로그램</title>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+<style>
+  :root {
+    --primary: #1e40af;
+    --primary-light: #dbeafe;
+    --primary-dark: #1e3a8a;
+    --accent: #059669;
+    --accent-light: #d1fae5;
+    --danger: #dc2626;
+    --danger-light: #fee2e2;
+    --warn: #d97706;
+    --warn-light: #fef3c7;
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --text: #0f172a;
+    --muted: #64748b;
+    --border: #cbd5e1;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: 'Pretendard', 'Malgun Gothic', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+  }
+  header {
+    background: linear-gradient(135deg, #1e3a8a, #1d4ed8);
+    color: white;
+    padding: 16px 24px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+  }
+  header h1 {
+    margin: 0;
+    font-size: 1.3rem;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .save-badge {
+    font-size: 0.8rem;
+    background: rgba(255,255,255,0.18);
+    padding: 4px 10px;
+    border-radius: 999px;
+  }
+  .tabs {
+    display: flex;
+    background: white;
+    border-bottom: 2px solid var(--border);
+    padding: 0 20px;
+    gap: 4px;
+    position: sticky;
+    top: 0;
+    z-index: 20;
+  }
+  .tab-btn {
+    border: none;
+    background: none;
+    padding: 14px 20px;
+    font-size: 0.98rem;
+    font-weight: 700;
+    color: var(--muted);
+    cursor: pointer;
+    border-bottom: 3px solid transparent;
+    margin-bottom: -2px;
+    transition: 0.15s;
+  }
+  .tab-btn.active {
+    color: var(--primary);
+    border-bottom-color: var(--primary);
+  }
+  .container {
+    max-width: 1280px;
+    margin: 20px auto;
+    padding: 0 16px 60px;
+  }
+  .panel { display: none; }
+  .panel.active { display: block; }
+  .card {
+    background: var(--card);
+    border-radius: 12px;
+    padding: 20px;
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.06);
+    border: 1px solid #e2e8f0;
+    margin-bottom: 18px;
+  }
+  .card-title {
+    font-size: 1.08rem;
+    font-weight: 700;
+    margin: 0 0 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .btn {
+    border: none;
+    border-radius: 8px;
+    padding: 9px 15px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: 0.15s;
+  }
+  .btn:hover { filter: brightness(0.95); }
+  .btn-primary { background: var(--primary); color: white; }
+  .btn-accent { background: var(--accent); color: white; }
+  .btn-danger { background: var(--danger); color: white; }
+  .btn-warn { background: var(--warn); color: white; }
+  .btn-outline { background: white; color: var(--text); border: 1px solid var(--border); }
+  .btn-sm { padding: 5px 10px; font-size: 0.82rem; }
+  .btn-lg { padding: 13px 24px; font-size: 1.05rem; }
+
+  .form-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: flex-end;
+    margin-bottom: 14px;
+  }
+  .form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .form-group label {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--muted);
+  }
+  input[type="text"], input[type="number"], select {
+    padding: 8px 11px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 0.92rem;
+    background: white;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+  }
+  th, td {
+    padding: 10px 8px;
+    border-bottom: 1px solid #e2e8f0;
+    text-align: center;
+  }
+  th {
+    background: #f8fafc;
+    font-weight: 700;
+    color: #334155;
+  }
+  th.sortable-th {
+    cursor: pointer;
+    user-select: none;
+    transition: background 0.12s, color 0.12s;
+    white-space: nowrap;
+  }
+  th.sortable-th:hover {
+    background: #e2e8f0;
+    color: var(--primary);
+  }
+  th.sortable-th.active-sort {
+    background: #eff6ff;
+    color: var(--primary);
+  }
+  .sort-arrow {
+    display: inline-block;
+    margin-left: 4px;
+    font-size: 0.78rem;
+    opacity: 0.55;
+  }
+  th.active-sort .sort-arrow {
+    opacity: 1;
+    font-weight: 800;
+  }
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 6px;
+    font-size: 0.78rem;
+    font-weight: 700;
+  }
+  .badge-m { background: #dbeafe; color: #1e40af; }
+  .badge-f { background: #fce7f3; color: #9d174d; }
+  .badge-guest { background: #fef3c7; color: #92400e; }
+  .badge-score { background: #e2e8f0; color: #1e293b; }
+
+  .attend-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
+    gap: 10px;
+  }
+  .member-chip {
+    border: 2px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 10px 12px;
+    cursor: pointer;
+    background: white;
+    transition: 0.12s;
+    user-select: none;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .member-chip.checked {
+    border-color: var(--primary);
+    background: #eff6ff;
+  }
+  .member-chip.guest-chip {
+    border-style: dashed;
+  }
+  .member-chip.guest-chip.checked {
+    border-color: var(--warn);
+    background: #fffbeb;
+  }
+  .chip-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-weight: 700;
+  }
+  .chip-sub {
+    font-size: 0.8rem;
+    color: var(--muted);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+    background: transparent;
+  }
+  .chip-info-text {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    background: transparent;
+  }
+
+  .court-config-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    gap: 14px;
+  }
+  .court-box {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px;
+    background: #f8fafc;
+  }
+  .court-box h4 {
+    margin: 0 0 10px;
+    color: var(--primary-dark);
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .summary-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    padding: 12px 16px;
+    border-radius: 10px;
+    margin-bottom: 16px;
+    font-size: 0.92rem;
+    align-items: center;
+  }
+  .summary-item strong { color: var(--primary-dark); }
+
+  /* Bracket Result */
+  .court-result-card {
+    border: 2px solid #cbd5e1;
+    border-radius: 12px;
+    margin-bottom: 22px;
+    overflow: hidden;
+    background: white;
+  }
+  .court-result-header {
+    background: #1e293b;
+    color: white;
+    padding: 12px 18px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  .team-list-bar {
+    background: #f8fafc;
+    padding: 10px 16px;
+    border-bottom: 1px solid #e2e8f0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: 0.85rem;
+  }
+  .team-pill {
+    background: white;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 4px 10px;
+    font-weight: 600;
+  }
+  .round-table th { background: #f1f5f9; }
+  .match-vs {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .team-side {
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 6px 12px;
+    min-width: 170px;
+  }
+  .vs-badge {
+    font-weight: 800;
+    color: var(--danger);
+    font-size: 0.85rem;
+  }
+  .rest-tag {
+    color: var(--muted);
+    font-size: 0.82rem;
+  }
+
+  /* Modal */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.55);
+    display: none;
+    justify-content: center;
+    align-items: center;
+    z-index: 100;
+    padding: 16px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: white;
+    border-radius: 14px;
+    max-width: 440px;
+    width: 100%;
+    padding: 24px;
+    box-shadow: 0 20px 40px rgba(0,0,0,0.25);
+  }
+  .modal h3 { margin: 0 0 10px; font-size: 1.15rem; }
+  .modal p { margin: 0 0 20px; color: #334155; font-size: 0.95rem; }
+  .modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+  }
+
+  .info-box {
+    background: #f8fafc;
+    border-left: 4px solid var(--primary);
+    padding: 10px 14px;
+    font-size: 0.85rem;
+    color: #334155;
+    border-radius: 0 8px 8px 0;
+    margin-bottom: 14px;
+  }
+
+  @media print {
+    header, .tabs, .no-print { display: none !important; }
+    .panel { display: none !important; }
+    body:not(.printing-blank-form):not(.printing-scores) #panel-result { display: block !important; }
+    body.printing-scores #panel-scores { display: block !important; }
+    body { background: white; font-size: 12px; }
+    .container { max-width: 100%; margin: 0; padding: 0; }
+    .court-result-card { break-inside: avoid; border: 1px solid #64748b; margin-bottom: 14px; }
+    .team-list-bar { background: #ffffff; }
+    .team-pill { border: none; padding: 2px 6px 2px 0; }
+  }
+
+  .blank-sheet-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.55);
+    display: none;
+    justify-content: center;
+    align-items: center;
+    z-index: 120;
+    padding: 16px;
+  }
+  .blank-sheet-modal-backdrop.open { display: flex; }
+  .blank-sheet-modal {
+    background: #ffffff;
+    border-radius: 14px;
+    max-width: 420px;
+    width: 100%;
+    padding: 24px;
+    box-shadow: 0 20px 40px rgba(0,0,0,0.25);
+  }
+  .blank-sheet-modal h3 { margin: 0 0 10px; font-size: 1.12rem; }
+  .blank-sheet-modal p { margin: 0 0 16px; color: #475569; font-size: 0.9rem; }
+
+  #blankFormPrintArea { display: none; }
+
+  .blank-page-sheet {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 10px;
+    background: #ffffff;
+    page-break-after: always;
+    break-after: page;
+  }
+  .blank-page-sheet:last-child {
+    page-break-after: auto;
+    break-after: auto;
+  }
+  .blank-court-sheet {
+    border: 1.8px solid #1e293b;
+    border-radius: 7px;
+    padding: 9px 12px;
+    background: #ffffff;
+    break-inside: avoid;
+    flex: 1;
+  }
+  .blank-court-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1.5px solid #334155;
+    padding-bottom: 5px;
+    margin-bottom: 6px;
+    font-weight: 800;
+    font-size: 0.94rem;
+  }
+  .blank-meta-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    font-size: 0.8rem;
+    margin-bottom: 6px;
+    color: #1e293b;
+  }
+  .write-line {
+    display: inline-block;
+    min-width: 85px;
+    border-bottom: 1.2px solid #475569;
+    height: 14px;
+    vertical-align: bottom;
+  }
+  .blank-grid-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.8rem;
+  }
+  .blank-grid-table th,
+  .blank-grid-table td {
+    border: 1px solid #475569;
+    padding: 4px 5px;
+    text-align: center;
+    height: 24px;
+  }
+  .blank-grid-table th {
+    background: #f1f5f9;
+    font-weight: 700;
+    height: 24px;
+  }
+
+  .blank-court-sheet {
+    display: flex;
+    flex-direction: column;
+  }
+  .blank-grid-wrap {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+  .blank-grid-table {
+    height: 100%;
+  }
+  .blank-grid-table tbody {
+    height: 100%;
+  }
+
+  @media print {
+    @page {
+      size: A4 portrait;
+      margin: 4mm 6mm;
+    }
+    body.printing-blank-form header,
+    body.printing-blank-form .tabs,
+    body.printing-blank-form .container { display: none !important; }
+    body.printing-blank-form #blankFormPrintArea {
+      display: block !important;
+      padding: 0;
+      margin: 0;
+      width: 100%;
+      background: #ffffff;
+    }
+    body.printing-blank-form .blank-page-sheet {
+      width: 100%;
+      height: 288mm;
+      min-height: 288mm;
+      max-height: 288mm;
+      gap: 3mm;
+      justify-content: space-between;
+    }
+    body.printing-blank-form .blank-court-sheet {
+      padding: 6px 9px;
+      margin-bottom: 0;
+      flex: 1 1 0;
+      display: flex;
+      flex-direction: column;
+      border-width: 2px;
+    }
+    body.printing-blank-form .blank-court-header {
+      padding-bottom: 3px;
+      margin-bottom: 4px;
+      font-size: 0.96rem;
+    }
+    body.printing-blank-form .blank-meta-row {
+      margin-bottom: 4px;
+      font-size: 0.82rem;
+      gap: 12px;
+    }
+    body.printing-blank-form .blank-grid-wrap {
+      flex: 1 1 auto;
+      display: flex;
+    }
+    body.printing-blank-form .blank-grid-table {
+      width: 100%;
+      height: 100%;
+      table-layout: fixed;
+    }
+    body.printing-blank-form .blank-grid-table thead {
+      height: 24px;
+    }
+    body.printing-blank-form .blank-grid-table th {
+      height: 24px;
+      padding: 2px 4px;
+      font-size: 0.84rem;
+      border-width: 1.5px;
+    }
+    body.printing-blank-form .blank-grid-table td {
+      padding: 2px 6px;
+      font-size: 0.92rem;
+      border-width: 1.5px;
+    }
+  }
+
+
+  .score-court-card {
+    border: 2px solid #cbd5e1;
+    border-radius: 12px;
+    background: #ffffff;
+    margin-bottom: 20px;
+    overflow: hidden;
+  }
+  .score-court-header {
+    background: #0f172a;
+    color: #ffffff;
+    padding: 12px 18px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  .score-input {
+    width: 84px;
+    min-width: 84px;
+    text-align: center;
+    font-weight: 700;
+    font-size: 1rem;
+    padding: 6px 8px;
+    border: 1.5px solid #94a3b8;
+    border-radius: 7px;
+  }
+  .score-input:focus {
+    outline: none;
+    border-color: var(--primary);
+    background: #eff6ff;
+  }
+  .win-pill {
+    display: inline-block;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 700;
+  }
+  .win-a { background: #dbeafe; color: #1e40af; }
+  .win-b { background: #dcfce7; color: #166534; }
+  .win-draw { background: #fef3c7; color: #92400e; }
+  .win-none { background: #f1f5f9; color: #64748b; }
+  .standings-box {
+    background: #f8fafc;
+    border-top: 1.5px solid #e2e8f0;
+    padding: 14px 18px;
+  }
+  .standings-title {
+    font-weight: 800;
+    font-size: 0.95rem;
+    margin-bottom: 8px;
+    color: #1e293b;
+  }
+  .rank-1 {
+    background: #fef9c3;
+    font-weight: 700;
+  }
+
+  .inline-edit-row td {
+    background: #eff6ff;
+    padding: 10px 8px;
+    border-bottom: 2px solid var(--primary);
+  }
+  .inline-edit-box {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    justify-content: flex-start;
+    text-align: left;
+  }
+  .inline-edit-field {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .inline-edit-field label {
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--primary-dark);
+  }
+  .inline-edit-field input,
+  .inline-edit-field select {
+    padding: 5px 8px;
+    font-size: 0.85rem;
+  }
+
+  .cloud-sync-bar {
+    background: #ffffff;
+    border-bottom: 1.5px solid #cbd5e1;
+    padding: 9px 20px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .cloud-status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    font-weight: 700;
+  }
+  .cloud-status-viewer {
+    background: #f1f5f9;
+    color: #334155;
+    border: 1px solid #cbd5e1;
+  }
+  .cloud-status-admin {
+    background: #dcfce7;
+    color: #166534;
+    border: 1px solid #86efac;
+  }
+  body.viewer-readonly .admin-only-control,
+  body.viewer-readonly #memberAddFormRow,
+  body.viewer-readonly #excelImportLabel,
+  body.viewer-readonly .member-manage-col {
+    display: none !important;
+  }
+  body.viewer-readonly .member-chip,
+  body.viewer-readonly .court-box select,
+  body.viewer-readonly #courtCount,
+  body.viewer-readonly #roundCount,
+  body.viewer-readonly #maxScoreSelect,
+  body.viewer-readonly .score-input {
+    pointer-events: none;
+    opacity: 0.85;
+  }
+  body.viewer-readonly .member-chip {
+    cursor: default;
+  }
+
+  @media print {
+    .cloud-sync-bar { display: none !important; }
+  }
+
+
+
+
+  .empty-drive-banner {
+    display: none;
+    max-width: 1280px;
+    margin: 20px auto;
+    padding: 0 16px;
+  }
+  .empty-drive-card {
+    background: #ffffff;
+    border: 2px solid #cbd5e1;
+    border-radius: 14px;
+    padding: 28px 24px;
+    text-align: center;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+  }
+  .empty-drive-card h2 {
+    margin: 0 0 10px;
+    font-size: 1.22rem;
+    color: #0f172a;
+  }
+  .empty-drive-card p {
+    margin: 0 auto 20px;
+    max-width: 640px;
+    color: #475569;
+    font-size: 0.94rem;
+  }
+  .empty-drive-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+  }
+
+</style>
+</head>
+<body>
+
+<header>
+  <div style="display:flex; flex-wrap:wrap; align-items:center; gap:10px;">
+    <h1>🏸 배드민턴 월례모임 대진표 프로그램</h1>
+    <div id="headerExportBar" class="admin-only-control" style="display:flex; flex-wrap:wrap; align-items:center; gap:6px; background:rgba(255,255,255,0.12); padding:4px 10px; border-radius:10px;">
+      <span style="font-size:0.8rem; font-weight:700; color:#e2e8f0; margin-right:2px;">📦 데이터 내보내기:</span>
+      <button type="button" id="topBtnExportMembers" onclick="exportMembersExcel()" class="btn btn-primary btn-sm">📤 회원 (.xlsx)</button>
+      <button type="button" id="topBtnExportScores" onclick="exportScoresExcel()" class="btn btn-accent btn-sm">📤 게임결과 (.xlsx)</button>
+      <button type="button" id="topBtnExportJson" onclick="exportFullStateJson()" class="btn btn-outline btn-sm">📤 전체백업 (.json)</button>
+      <button type="button" id="topBtnExportHtml" onclick="exportHtmlFile()" class="btn btn-accent btn-sm">🌐 HTML (.html)</button>
+    </div>
+  </div>
+  <div class="save-badge" id="saveStatus">💾 모든 선택 내용 자동 저장됨</div>
+</header>
+
+<div class="tabs">
+  <button class="tab-btn active" onclick="switchTab('game', this)">1. 출석 및 대진 설정</button>
+  <button class="tab-btn" onclick="switchTab('result', this)">2. 생성된 대진표</button>
+  <button class="tab-btn" onclick="switchTab('scores', this)">3. 게임 결과</button>
+  <button class="tab-btn" onclick="switchTab('members', this)">4. 회원(기준정보) 관리</button>
+</div>
+
+<div id="cloudSyncBar" class="cloud-sync-bar">
+  <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+    <span id="roleStatusBadge" class="cloud-status-pill cloud-status-viewer">🔒 읽기 전용 모드 (일반 회원)</span>
+    <span id="cloudSyncMsg" style="font-size:0.82rem; color:#475569;">화면 준비 후 구글 동기화가 자동으로 시작됩니다.</span>
+    <span id="lastRefreshTimeBadge" class="badge badge-score" style="font-size:0.78rem;">🕒 자동갱신: 대기 중</span>
+  </div>
+  <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+    <button type="button" class="btn btn-primary btn-sm" id="btnStartGoogleSync" onclick="startGoogleSyncAndAutoRefresh()">☁️ 구글 동기화</button>
+    <button type="button" class="btn btn-warn btn-sm" id="btnStopGoogleSync" onclick="stopGoogleAutoRefresh()">⏹️ 멈추기</button>
+    <button type="button" class="btn btn-outline btn-sm admin-only-control" onclick="syncFromGoogleSheet(false)">☁️ 드라이브 불러오기</button>
+    <button type="button" class="btn btn-accent btn-sm admin-only-control" onclick="syncToGoogleSheet(false)">☁️ 드라이브 저장</button>
+    <button type="button" class="btn btn-outline btn-sm admin-only-control" onclick="openCloudSettingsModal()">⚙️ 연동·비번 설정</button>
+    <button type="button" class="btn btn-primary btn-sm" id="btnAdminToggle" onclick="handleAdminButtonClick()">🔑 관리자 모드 진입</button>
+  </div>
+</div>
+
+
+<div id="emptyDriveBanner" class="empty-drive-banner">
+  <div class="empty-drive-card">
+    <h2>📭 구글 스프레드시트에 저장된 데이터가 없습니다</h2>
+    <p id="emptyDriveDetailText">
+      <strong>앱데이터</strong> 및 <strong>회원명단</strong> 시트가 삭제되었거나 비어 있습니다.<br/>
+      원하시는 방법으로 데이터를 직접 입력하거나 불러온 뒤 <strong>[☁️ 드라이브 저장]</strong>을 누르면 시트가 자동으로 다시 생성되고 저장됩니다.
+    </p>
+    <div class="empty-drive-actions">
+      <button type="button" id="btnEmptyAdminEnter" class="btn btn-primary" onclick="handleAdminButtonClick()">🔑 관리자 모드 진입 후 입력</button>
+      <button type="button" class="btn btn-accent admin-only-control" onclick="openMemberInputTab()">➕ 회원 직접 입력</button>
+      <label class="btn btn-outline admin-only-control" style="cursor:pointer; margin:0;">
+        📂 엑셀(XLSX/CSV) 불러오기
+        <input type="file" id="emptyBannerExcelUpload" accept=".xlsx,.xls,.csv" style="display:none;" onchange="handleExcelImport(event)" />
+      </label>
+      <button type="button" class="btn btn-warn admin-only-control" onclick="loadDefaultSampleMembers()">📋 기본 샘플 회원 불러오기</button>
+      <button type="button" class="btn btn-outline" onclick="syncFromGoogleSheet(false)">☁️ 드라이브 다시 확인</button>
+      <button type="button" class="btn btn-primary" onclick="exportMembersExcel()">📥 회원 양식/데이터 다운로드 (.xlsx)</button>
+      <button type="button" class="btn btn-outline" onclick="exportFullStateJson()">📥 전체 백업 다운로드 (.json)</button>
+    </div>
+  </div>
+</div>
+
+<div class="container">
+
+  <!-- TAB 1: 출석 및 대진 설정 -->
+  <div id="panel-game" class="panel active">
+    <div class="card">
+      <div class="card-title">
+        <span>📋 출석자 선택 (클릭하여 출석/제외 전환)</span>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn btn-outline btn-sm admin-only-control" onclick="selectAllMembers(true)">전체 출석</button>
+          <button class="btn btn-outline btn-sm admin-only-control" onclick="selectAllMembers(false)">출석 전체 해제</button>
+          <button class="btn btn-warn btn-sm admin-only-control" onclick="addVirtualGuest()">+ 가상 게스트(대타) 추가</button>
+          <button class="btn btn-danger btn-sm admin-only-control" onclick="resetSelections()">🔄 선택/대진 초기화</button>
+        </div>
+      </div>
+
+      <div class="summary-bar">
+        <div class="summary-item">총 출석: <strong id="statTotal">0명</strong></div>
+        <div class="summary-item">남자: <strong id="statMale">0명</strong></div>
+        <div class="summary-item">여자: <strong id="statFemale">0명</strong></div>
+        <div class="summary-item">가상 게스트: <strong id="statGuest">0명</strong></div>
+        <div class="summary-item">예상 팀 수(2인1조): <strong id="statTeams">0팀</strong></div>
+      </div>
+
+      <div style="margin-bottom:10px; display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+        <input type="text" id="attendSearch" placeholder="이름 검색..." oninput="renderAttendance()" style="width:180px;" />
+        <span style="font-size:0.83rem; color:var(--muted);">※ 정회원과 가상 게스트만 출석·대진에 포함됩니다. 홀수 인원이나 코트 정원 부족 시 가상 게스트를 추가할 수 있습니다.</span>
+      </div>
+
+      <div id="attendanceGrid" class="attend-grid"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>🏟️ 코트 수 및 코트별 경기 유형 / 실력 레벨(1~4) 설정</span>
+      </div>
+      <div class="info-box">
+        • <strong>코트 고정제:</strong> 한 번 배정된 팀은 모임 종료 시까지 해당 코트에서만 경기합니다.<br/>
+        • <strong>실력 레벨 (1~4등급):</strong> <strong>1레벨 = 최상위 실력자 그룹</strong> ~ <strong>4레벨 = 초보자 그룹</strong>입니다. 매달 고수들이 1번 코트만 쓰지 않도록 코트 번호와 무관하게 레벨을 지정할 수 있습니다.
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>사용 코트 수</label>
+          <select id="courtCount" onchange="updateCourtCount(this.value)">
+            <option value="2">2개 코트</option>
+            <option value="3">3개 코트</option>
+            <option value="4" selected>4개 코트</option>
+            <option value="5">5개 코트</option>
+            <option value="6">6개 코트</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>모임 시간(라운드 수)</label>
+          <select id="roundCount" onchange="saveState(['courtSettings'])">
+            <option value="5">약 1시간 30분 (5라운드)</option>
+            <option value="6">약 1시간 45분 (6라운드)</option>
+            <option value="7" selected>약 2시간 (7라운드 · 17분/게임)</option>
+            <option value="8">약 2시간 (8라운드 · 15분/게임)</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="courtConfigs" class="court-config-grid"></div>
+
+      <div class="admin-only-control" style="margin-top:20px; text-align:center;">
+        <button class="btn btn-primary btn-lg" onclick="onClickGenerate()">🏸 게임(대진표) 만들기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 2: 생성된 대진표 -->
+  <div id="panel-result" class="panel">
+    <div class="card no-print" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+      <div>
+        <strong>대진표 확인 및 출력</strong>
+        <span style="font-size:0.85rem; color:var(--muted); margin-left:8px;">파트너 고정 · 코트 이동 없음 · 전 팀 균등 경기 배정</span>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="btn btn-accent btn-sm admin-only-control" onclick="openBlankFormModal()">📄 빈 양식지만 출력</button>
+        <button class="btn btn-outline btn-sm" onclick="copyBracketText()">📋 카톡 공유용 텍스트 복사</button>
+        <button class="btn btn-primary btn-sm admin-only-control" onclick="window.print()">🖨️ 대진표 인쇄 / PDF 저장</button>
+      </div>
+    </div>
+
+    <div id="bracketOutput">
+      <div class="card" style="text-align:center; padding:40px; color:var(--muted);">
+        아직 생성된 대진표가 없습니다. <strong>[1. 출석 및 대진 설정]</strong> 탭에서 출석자를 선택하고 <strong>[게임(대진표) 만들기]</strong>를 눌러주세요.
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 3: 게임 결과 -->
+  <div id="panel-scores" class="panel">
+    <div class="card no-print" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+      <div style="flex:1 1 100%;">
+        <strong>코트별 대진 팀 자동 반영 · 점수(A/B) 입력 시 실시간 순위·득실 자동 계산</strong>
+        <span style="font-size:0.84rem; color:var(--muted); margin-left:8px;">승리(승점 3점) · 득실차 · 다득점 순 자동 정렬 (총 6가지 순위 기준 적용)</span>
+        <div class="info-box" style="margin-top:10px; margin-bottom:0;">
+          <strong>📊 순위 결정 기준 (1순위 → 6순위 순서대로 적용):</strong><br/>
+          ① <strong>승점</strong>이 높은 팀 (승리 3점 · 무승부 1점 · 패배 0점) &nbsp;|&nbsp;
+          ② <strong>승수</strong>가 많은 팀 &nbsp;|&nbsp;
+          ③ <strong>득실차</strong>(총득점 − 총실점)가 큰 팀 &nbsp;|&nbsp;
+          ④ <strong>총득점(다득점)</strong>이 높은 팀 &nbsp;|&nbsp;
+          ⑤ <strong>팀 나이 합계</strong>(두 선수 나이의 합)가 많은 팀 &nbsp;|&nbsp;
+          ⑥ <strong>팀 번호</strong>가 앞선 팀 (1팀 → 2팀…)
+        </div>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+        <div class="admin-only-control" style="display:inline-flex; align-items:center; gap:6px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; padding:4px 10px;">
+          <label for="maxScoreSelect" style="font-size:0.84rem; font-weight:700; color:#334155;">최대 점수:</label>
+          <select id="maxScoreSelect" style="padding:5px 8px; font-size:0.85rem; font-weight:700;">
+            <!-- 15 ~ 35 옵션 자동 생성 -->
+          </select>
+          <button type="button" class="btn btn-primary btn-sm" onclick="saveMaxScoreSetting()">저장</button>
+          <span id="maxScoreBadge" class="badge badge-score" style="font-size:0.8rem;">현재 25점 상한</span>
+        </div>
+        <button class="btn btn-outline btn-sm admin-only-control" onclick="clearAllScores()">🧹 점수 전체 지우기</button>
+        <button class="btn btn-outline btn-sm" onclick="copyScoresText()">📋 카톡 공유용 텍스트 복사</button>
+        <button class="btn btn-primary btn-sm admin-only-control" onclick="printScoresSheet()">🖨️ 게임 결과 인쇄</button>
+        <button type="button" class="btn btn-accent btn-sm admin-only-control" onclick="exportScoresExcel()">📤 결과 Export(.xlsx)</button>
+      </div>
+    </div>
+
+    <div id="scoresOutput">
+      <div class="card" style="text-align:center; padding:40px; color:var(--muted);">
+        먼저 <strong>[1. 출석 및 대진 설정]</strong>에서 대진표를 생성하면, 코트별 팀과 경기가 자동으로 이곳에 반영됩니다.
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 4: 회원(기준정보) 관리 -->
+  <div id="panel-members" class="panel">
+    <div class="card">
+      <div class="card-title">
+        <span>👥 회원 기준정보 관리</span>
+        <div id="memberExportBar" class="admin-only-control" style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+          <label id="excelImportLabel" class="btn btn-accent btn-sm" style="cursor:pointer; display:inline-flex;">
+            📂 엑셀(XLSX/CSV) 불러오기
+            <input type="file" id="excelUpload" accept=".xlsx,.xls,.csv" style="display:none;" onchange="handleExcelImport(event)" />
+          </label>
+          <button type="button" id="btnExportExcel" class="btn btn-primary btn-sm" onclick="exportMembersExcel()">📤 Export 엑셀(.xlsx)</button>
+          <button type="button" id="btnExportJson" class="btn btn-outline btn-sm" onclick="exportFullStateJson()">📤 전체 데이터 Export(.json)</button>
+        </div>
+      </div>
+
+      <div class="info-box">
+        <strong>목록 표시 기준:</strong> 회원 명부 및 출석자 목록은 찾기 쉽도록 <strong>가나다순</strong>으로 정렬됩니다.<br/>
+        <strong>연령 자동 계산 기준:</strong> <strong>출생연도(연생, 예: 1985)</strong>만 입력하면 매년 <strong>1월 1일 기준</strong>으로 오늘 연도(현재 <span id="currentYearBadge"></span>년) 대비 연령대(10대~70대)가 자동 갱신됩니다.<br/>
+        <strong>실력 점수 자동 환산 기준:</strong>
+        기본 E(1점)~A(5점), <strong>여성 +1점</strong>(40대 여성 B = 5점), <strong>10대·20대는 1단계(-1점) 하향</strong>(40대 이상·30대는 동일 · 예: 40대/30대 A = 20대/10대 B).
+      </div>
+
+      <!-- 회원 추가/수정 폼 -->
+      <div id="memberAddFormRow" class="form-row" style="background:#f8fafc; padding:12px; border-radius:10px; border:1px solid #e2e8f0;">
+        <input type="hidden" id="editMemberId" value="" />
+        <div class="form-group">
+          <label>이름</label>
+          <input type="text" id="mName" placeholder="홍길동" style="width:120px;" />
+        </div>
+        <div class="form-group">
+          <label>성별</label>
+          <select id="mGender">
+            <option value="남">남</option>
+            <option value="여">여</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>출생연도(연생·자동)</label>
+          <input type="text" id="mBirthYear" readonly placeholder="생년월일에서 자동 계산" style="width:150px;" />
+        </div>
+        <div class="form-group">
+          <label>급수</label>
+          <select id="mGrade">
+            <option value="A">A</option>
+            <option value="B">B</option>
+            <option value="C" selected>C</option>
+            <option value="D">D</option>
+            <option value="E">E</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>비고</label>
+          <input type="text" id="mNote" placeholder="선택사항" style="width:140px;" />
+        </div>
+        <div class="form-group admin-only-control">
+          <label>가입일자</label>
+          <input type="date" id="mJoinDate" onchange="updateMemberDurationPreview()" />
+        </div>
+        <div class="form-group admin-only-control">
+          <label>가입기간(자동)</label>
+          <input type="text" id="mJoinDuration" readonly placeholder="가입일자 입력 시 계산" style="width:145px;" />
+        </div>
+        <div class="form-group admin-only-control">
+          <label>연합회원 등록 여부</label>
+          <label style="display:flex; align-items:center; gap:5px; font-weight:400;">
+            <input type="checkbox" id="mFederationRegistered" /> 등록
+          </label>
+        </div>
+        <div class="form-group admin-only-control">
+          <label>시급수</label>
+          <input type="text" id="mCityGrade" placeholder="시급수" style="width:90px;" />
+        </div>
+        <div class="form-group admin-only-control">
+          <label>충남급수</label>
+          <input type="text" id="mChungnamGrade" placeholder="충남급수" style="width:90px;" />
+        </div>
+        <div class="form-group admin-only-control">
+          <label>전국급수</label>
+          <input type="text" id="mNationalGrade" placeholder="전국급수" style="width:90px;" />
+        </div>
+        <div class="form-group admin-only-control">
+          <label>연락처</label>
+          <input type="tel" id="mPhone" placeholder="연락처" style="width:135px;" />
+        </div>
+        <div class="form-group admin-only-control">
+          <label>주소</label>
+          <input type="text" id="mAddress" placeholder="주소" style="width:220px;" />
+        </div>
+        <div class="form-group admin-only-control">
+          <label>생년월일</label>
+          <input type="date" id="mBirthDate" onchange="updateMemberBirthYearPreview()" />
+          <small style="color:#64748b;">입력하면 출생연도가 자동 계산됩니다.</small>
+        </div>
+        <div class="form-group admin-only-control">
+          <label>가입현황</label>
+          <select id="mMembershipStatus" style="width:110px;">
+            <option value="정회원" selected>정회원</option>
+            <option value="준회원">준회원</option>
+            <option value="정지">정지</option>
+            <option value="탈퇴">탈퇴</option>
+          </select>
+        </div>
+        <div class="form-group admin-only-control">
+          <label>관리자 비고</label>
+          <input type="text" id="mAdminNote" placeholder="관리자 전용 비고" style="width:150px;" />
+        </div>
+        <div class="form-group admin-only-control">
+          <label>차량번호</label>
+          <input type="text" id="mVehicleNumber" placeholder="차량번호" style="width:120px;" />
+        </div>
+        <div class="form-group">
+          <button class="btn btn-primary" id="saveMemberBtn" onclick="saveMemberForm()">+ 회원 추가</button>
+        </div>
+        <div class="form-group" id="cancelEditWrap" style="display:none;">
+          <button class="btn btn-outline" onclick="resetMemberForm()">취소</button>
+        </div>
+      </div>
+
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>번호</th>
+              <th class="sortable-th active-sort" id="thSort_name" onclick="toggleMemberSort('name')">이름<span class="sort-arrow" id="sortArrow_name">▲</span></th>
+              <th class="sortable-th" id="thSort_gender" onclick="toggleMemberSort('gender')">성별<span class="sort-arrow" id="sortArrow_gender">⇅</span></th>
+              <th class="sortable-th" id="thSort_birthYear" onclick="toggleMemberSort('birthYear')">출생연도<span class="sort-arrow" id="sortArrow_birthYear">⇅</span></th>
+              <th class="sortable-th" id="thSort_age" onclick="toggleMemberSort('age')">연령대(자동)<span class="sort-arrow" id="sortArrow_age">⇅</span></th>
+              <th class="sortable-th" id="thSort_grade" onclick="toggleMemberSort('grade')">급수<span class="sort-arrow" id="sortArrow_grade">⇅</span></th>
+              <th class="sortable-th" id="thSort_score" onclick="toggleMemberSort('score')">보정 실력점수<span class="sort-arrow" id="sortArrow_score">⇅</span></th>
+              <th class="sortable-th" id="thSort_note" onclick="toggleMemberSort('note')">비고<span class="sort-arrow" id="sortArrow_note">⇅</span></th>
+              <th class="admin-only-control">가입일자</th>
+              <th class="admin-only-control">가입기간(자동)</th>
+              <th class="admin-only-control">연합회원 등록 여부</th>
+              <th class="admin-only-control">시급수</th>
+              <th class="admin-only-control">충남급수</th>
+              <th class="admin-only-control">전국급수</th>
+              <th class="admin-only-control">연락처</th>
+              <th class="admin-only-control">주소</th>
+              <th class="admin-only-control">생년월일</th>
+              <th class="admin-only-control">가입현황</th>
+              <th class="admin-only-control">관리자 비고</th>
+              <th class="admin-only-control">차량번호</th>
+              <th class="member-manage-col">관리</th>
+            </tr>
+          </thead>
+          <tbody id="memberTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- 가상 게스트 추가 팝업 -->
+<div class="modal-backdrop" id="guestModal">
+  <div class="modal">
+    <h3>👤 가상 게스트(대타) 추가</h3>
+    <p>쉬고 있는 인원이 대신 들어갈 수 있도록 가상 게스트 슬롯을 추가합니다.</p>
+    <div class="form-row">
+      <div class="form-group">
+        <label>성별</label>
+        <select id="gGender">
+          <option value="남">남</option>
+          <option value="여">여</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>연령대</label>
+        <select id="gAge">
+          <option value="10대">10대</option>
+            <option value="20대">20대</option>
+          <option value="30대">30대</option>
+          <option value="40대" selected>40대</option>
+          <option value="50대">50대</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>급수 수준</label>
+        <select id="gGrade">
+          <option value="A">A</option>
+          <option value="B">B</option>
+          <option value="C" selected>C</option>
+          <option value="D">D</option>
+          <option value="E">E</option>
+        </select>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeGuestModal()">취소</button>
+      <button class="btn btn-warn" onclick="confirmAddGuest()">추가하기</button>
+    </div>
+  </div>
+</div>
+
+<!-- 관리자 비밀번호 입력 팝업 -->
+<div class="modal-backdrop" id="adminPinModal">
+  <div class="modal">
+    <h3>🔑 관리자 비밀번호 입력</h3>
+    <p>비밀번호는 <strong>앱데이터_인증</strong> 시트 B2의 앞글자 뒤에 오늘 날짜(YYYYMMDD)를 붙여 입력하세요.</p>
+    <div class="form-group" style="margin-bottom:16px;">
+      <label for="adminPinInput">관리자 비밀번호</label>
+      <input type="password" id="adminPinInput" placeholder="비밀번호 입력" onkeydown="if(event.key==='Enter') verifyAdminPin()" />
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeAdminPinModal()">취소</button>
+      <button class="btn btn-primary" onclick="verifyAdminPin()">확인</button>
+    </div>
+  </div>
+</div>
+
+<!-- 구글 스프레드시트 연동 설정 팝업 -->
+<div class="modal-backdrop" id="cloudSettingsModal">
+  <div class="modal" style="max-width:520px;">
+    <h3>⚙️ 구글 드라이브 연동 설정</h3>
+    <p style="margin-bottom:12px;">구글 스프레드시트에서 <strong>확장 프로그램 → Apps Script</strong>로 배포한 웹 앱 URL을 설정하세요. 관리자 비밀번호 앞글자는 <strong>앱데이터_인증</strong> 시트의 B2 셀에서 관리합니다.</p>
+    <div class="form-group" style="margin-bottom:12px;">
+      <label for="appsScriptUrlInput">구글 Apps Script 웹 앱 URL</label>
+      <input type="text" id="appsScriptUrlInput" placeholder="https://script.google.com/macros/s/.../exec" />
+    </div>
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:16px;">
+      <button type="button" class="btn btn-outline btn-sm" onclick="copyAppsScriptTemplate()">📋 Apps Script 코드 복사</button>
+      <span style="font-size:0.78rem; color:#64748b;">영역별 저장 시트와 인증 시트를 자동 생성합니다.</span>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeCloudSettingsModal()">닫기</button>
+      <button class="btn btn-primary" onclick="saveCloudSettings()">설정 저장</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = 'badminton_club_app_v1';
+
+const DEFAULT_MEMBERS = [
+  { id: 'm1', name: '김철수', gender: '남', birthYear: 1982, grade: 'A', note: '회장' },
+  { id: 'm2', name: '이영희', gender: '여', birthYear: 1984, grade: 'B', note: '총무' },
+  { id: 'm3', name: '박민수', gender: '남', birthYear: 1991, grade: 'B', note: '' },
+  { id: 'm4', name: '최지은', gender: '여', birthYear: 1993, grade: 'C', note: '' },
+  { id: 'm5', name: '정우성', gender: '남', birthYear: 2000, grade: 'C', note: '' },
+  { id: 'm6', name: '한소희', gender: '여', birthYear: 2002, grade: 'D', note: '' },
+  { id: 'm7', name: '강호동', gender: '남', birthYear: 1974, grade: 'B', note: '' },
+  { id: 'm8', name: '송지효', gender: '여', birthYear: 1983, grade: 'C', note: '' },
+  { id: 'm9', name: '유재석', gender: '남', birthYear: 1975, grade: 'C', note: '' },
+  { id: 'm10', name: '김연아', gender: '여', birthYear: 1990, grade: 'A', note: '' },
+  { id: 'm11', name: '손흥민', gender: '남', birthYear: 1992, grade: 'A', note: '' },
+  { id: 'm12', name: '아이유', gender: '여', birthYear: 1994, grade: 'B', note: '' },
+  { id: 'm13', name: '이강인', gender: '남', birthYear: 2001, grade: 'B', note: '' },
+  { id: 'm14', name: '장원영', gender: '여', birthYear: 2004, grade: 'C', note: '' },
+  { id: 'm15', name: '마동석', gender: '남', birthYear: 1973, grade: 'D', note: '' },
+  { id: 'm16', name: '전지현', gender: '여', birthYear: 1981, grade: 'D', note: '' },
+];
+
+let state = {
+  members: [],
+  attendedIds: [],
+  virtualGuests: [],
+  courtCount: 4,
+  roundCount: 7,
+  courts: [
+    { id: 1, type: '혼복', level: 1 },
+    { id: 2, type: '남복', level: 2 },
+    { id: 3, type: '복식', level: 3 },
+    { id: 4, type: '복식', level: 4 },
+  ],
+  generatedBracket: null,
+  maxScore: 25,
+  matchScores: {},
+  cloudConfig: {
+    scriptUrl: 'https://script.google.com/macros/s/AKfycbzrM8FmQqP4wy1BQXtz9hkOYmBoVHB-4XM1EAA48KBKkYKrHEkEcDpsuVaiENcF9OlSIw/exec' // 배포된 구글 Apps Script 웹 앱 URL 내장됨
+  }
+};
+
+const MEMBER_STATUSES = ['정회원', '준회원', '정지', '탈퇴'];
+
+function normalizeMembershipStatus(value) {
+  const status = String(value ?? '').trim();
+  if (!status) return '정회원';
+  return MEMBER_STATUSES.includes(status) ? status : '준회원';
+}
+
+function isRegularMember(member) {
+  return normalizeMembershipStatus(member && member.membershipStatus) === '정회원';
+}
+
+function getEligiblePeople() {
+  return [
+    ...state.members.filter(isRegularMember).map(m => ({ ...m, isGuest: false })),
+    ...state.virtualGuests.map(g => ({ ...g, isGuest: true }))
+  ];
+}
+
+function getCheckedAttendees() {
+  const selectedIds = new Set(state.attendedIds);
+  return getEligiblePeople().filter(person => selectedIds.has(person.id));
+}
+
+function pruneIneligibleAttendanceSelections() {
+  const eligibleIds = new Set(getEligiblePeople().map(person => person.id));
+  state.attendedIds = state.attendedIds.filter(id => eligibleIds.has(id));
+}
+
+// 실력 보정 점수 계산:
+// 기준 급수: A=5, B=4, C=3, D=2, E=1
+// 여성 보정: +1점 (40대 여성 B = 5점, 단 A급수는 최고점 5점 유지)
+// 연령 보정: 40대 이상(40대, 50대, 60대...) 및 30대는 동일(0점), 10대·20대만 1단계 하향(-1점)
+// 예: 40대 A(5점) = 30대 A(5점) = 20대 B(4점) = 10대 B(4점)
+function normalizeBirthYear(val) {
+  if (val === undefined || val === null || val === '') return null;
+  const s = String(val).replace(/[^0-9]/g, '');
+  if (s.length >= 4) {
+    const y = parseInt(s.slice(0, 4), 10);
+    if (y >= 1920 && y <= new Date().getFullYear()) return y;
+  } else if (s.length === 2) {
+    const two = parseInt(s, 10);
+    const curTwo = new Date().getFullYear() % 100;
+    return two <= curTwo ? 2000 + two : 1900 + two;
+  }
+  return null;
+}
+
+// 매년 1월 1일 기준으로 자동 갱신되는 연령 계산 (현재연도 - 출생연도)
+function getPersonExactAge(person) {
+  const by = normalizeBirthYear(person.birthYear);
+  if (by) {
+    return new Date().getFullYear() - by;
+  }
+  return parseInt(person.age, 10) || 40;
+}
+
+function getPersonAgeGroup(person) {
+  const by = normalizeBirthYear(person.birthYear);
+  if (by) {
+    const age = new Date().getFullYear() - by;
+    if (age < 20) return '10대';
+    const decade = Math.floor(age / 10) * 10;
+    return decade + '대';
+  }
+  return person.age || '40대';
+}
+
+function calcScore(person) {
+  const gradeMap = { 'A': 5, 'B': 4, 'C': 3, 'D': 2, 'E': 1 };
+  const g = (person.grade || 'C').toUpperCase();
+  let score = gradeMap[g] || 3;
+  const ageGroupNum = parseInt(getPersonAgeGroup(person), 10) || 40;
+
+  // 40대 이상 및 30대는 동일 기준, 10대·20대는 B급이 40대/30대 A급(5점)과 맞물리도록 +1, 그 외 급수는 1단계 하향(-1)
+  if (ageGroupNum < 30) {
+    if (g === 'B') {
+      score += 1;
+    } else if (g !== 'A') {
+      score -= 1;
+    }
+  }
+
+  if (person.gender === '여') {
+    score += 1;
+  }
+
+  return Math.max(1, Math.min(5, score));
+}
+
+function getAgeNum(personOrAgeStr) {
+  if (typeof personOrAgeStr === 'object' && personOrAgeStr !== null) {
+    return getPersonExactAge(personOrAgeStr);
+  }
+  return parseInt(personOrAgeStr, 10) || 40;
+}
+
+function deduplicateMembers(list) {
+  if (!Array.isArray(list)) return [];
+  const seen = new Set();
+  const result = [];
+  for (const m of list) {
+    if (!m || typeof m !== 'object') continue;
+    const nameKey = String(m.name || '').trim().toLowerCase();
+    const genderKey = String(m.gender || '').trim();
+    const birthValue = normalizeMemberDate(m.birthDate) || normalizeBirthYear(m.birthYear) || m.birthYear || m.age || '';
+    const birthKey = String(birthValue).trim();
+    const sig = `${nameKey}|${genderKey}|${birthKey}`;
+    if (!nameKey) continue;
+    if (seen.has(sig)) continue;
+    seen.add(sig);
+    result.push({ ...m, membershipStatus: normalizeMembershipStatus(m.membershipStatus) });
+  }
+  return result;
+}
+
+function sortByKoreanName(list) {
+  return [...list].sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+}
+
+
+let _driveDataLoaded = false;
+
+function resetToEmptyDriveState(keepConfig) {
+  const url = (keepConfig && keepConfig.scriptUrl) || EMBEDDED_SCRIPT_URL || '';
+  state = {
+    members: [],
+    attendedIds: [],
+    virtualGuests: [],
+    courtCount: 4,
+    roundCount: 7,
+    courts: [
+      { id: 1, type: '혼복', level: 1 },
+      { id: 2, type: '남복', level: 2 },
+      { id: 3, type: '복식', level: 3 },
+      { id: 4, type: '복식', level: 4 }
+    ],
+    generatedBracket: null,
+    maxScore: 25,
+    matchScores: {},
+    cloudConfig: { scriptUrl: url }
+  };
+  ensureCourtArray();
+}
+
+function loadState() {
+  try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+  resetToEmptyDriveState(state.cloudConfig);
+}
+
+function saveState(changedSections = ['all']) {
+  state.roundCount = parseInt(document.getElementById('roundCount').value, 10) || 7;
+  if (Array.isArray(state.members)) {
+    state.members = deduplicateMembers(state.members);
+  }
+  const badge = document.getElementById('saveStatus');
+  const now = new Date();
+  badge.textContent = `☁️ 구글 드라이브 연동 상태 (${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}:${String(now.getSeconds()).padStart(2,'0')})`;
+}
+
+function ensureCourtArray() {
+  const cnt = parseInt(state.courtCount, 10) || 4;
+  while (state.courts.length < cnt) {
+    const idx = state.courts.length + 1;
+    state.courts.push({ id: idx, type: '복식', level: Math.min(4, idx) });
+  }
+  state.courts = state.courts.slice(0, cnt);
+}
+
+function switchTab(tabName, btn) {
+  if (_emptySheetMode) {
+    const mainContainer = document.querySelector('.container');
+    const emptyBanner = document.getElementById('emptyDriveBanner');
+    if (mainContainer) mainContainer.style.display = '';
+    if (emptyBanner) emptyBanner.style.display = 'none';
+  }
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  const targetPanel = document.getElementById('panel-' + tabName);
+  if (targetPanel) targetPanel.classList.add('active');
+  if (btn) btn.classList.add('active');
+  else {
+    const idx = tabName === 'game' ? 0 : tabName === 'result' ? 1 : (tabName === 'scores' ? 2 : 3);
+    const tabBtns = document.querySelectorAll('.tab-btn');
+    if (tabBtns[idx]) tabBtns[idx].classList.add('active');
+  }
+  if (tabName === 'game') {
+    renderAttendance();
+    renderCourtConfigs();
+  } else if (tabName === 'result') {
+    renderBracket();
+  } else if (tabName === 'scores') {
+    renderScoresTab();
+  } else if (tabName === 'members') {
+    renderMembersTable();
+  }
+}
+
+// --- TAB 1: 출석 & 코트 설정 ---
+function renderAttendance() {
+  const grid = document.getElementById('attendanceGrid');
+  const keyword = (document.getElementById('attendSearch').value || '').trim();
+  grid.innerHTML = '';
+  pruneIneligibleAttendanceSelections();
+
+  const allPeople = [
+    ...sortByKoreanName(state.members.filter(isRegularMember)).map(m => ({ ...m, isGuest: false })),
+    ...sortByKoreanName(state.virtualGuests).map(g => ({ ...g, isGuest: true }))
+  ];
+
+  allPeople.forEach(p => {
+    if (keyword && !p.name.includes(keyword)) return;
+    const isChecked = state.attendedIds.includes(p.id);
+    const score = calcScore(p);
+    const div = document.createElement('div');
+    div.className = `member-chip ${isChecked ? 'checked' : ''} ${p.isGuest ? 'guest-chip' : ''}`;
+    div.onclick = () => toggleAttend(p.id);
+    div.innerHTML = `
+      <div class="chip-top">
+        <span>${isChecked ? '✅' : '⬜'} ${p.name}</span>
+        <span class="badge ${p.gender === '남' ? 'badge-m' : 'badge-f'}">${p.gender}</span>
+      </div>
+      <div class="chip-sub">
+        <span class="chip-info-text">${getPersonAgeGroup(p)} · ${p.grade}급 (${score} 점)</span>
+        ${p.isGuest ? `<button class="btn btn-danger btn-sm admin-only-control" style="padding:1px 6px; font-size:0.72rem;" onclick="event.stopPropagation(); removeGuest('${p.id}')">삭제</button>` : `<span style="flex-shrink:0;">${p.note || ''}</span>`}
+      </div>
+    `;
+    grid.appendChild(div);
+  });
+
+  updateStats();
+}
+
+function toggleAttend(id) {
+  if (!getEligiblePeople().some(person => person.id === id)) return;
+  const idx = state.attendedIds.indexOf(id);
+  if (idx >= 0) state.attendedIds.splice(idx, 1);
+  else state.attendedIds.push(id);
+  saveState(['attendance']);
+  renderAttendance();
+}
+
+function selectAllMembers(flag) {
+  if (flag) {
+    state.attendedIds = getEligiblePeople().map(person => person.id);
+  } else {
+    state.attendedIds = [];
+  }
+  saveState(['attendance']);
+  renderAttendance();
+}
+
+function addVirtualGuest() {
+  document.getElementById('guestModal').classList.add('open');
+}
+function closeGuestModal() {
+  document.getElementById('guestModal').classList.remove('open');
+}
+function confirmAddGuest() {
+  const gender = document.getElementById('gGender').value;
+  const age = document.getElementById('gAge').value;
+  const grade = document.getElementById('gGrade').value;
+  const num = state.virtualGuests.length + 1;
+  const id = 'guest_' + Date.now() + '_' + num;
+  state.virtualGuests.push({
+    id,
+    name: `가상게스트${num}`,
+    gender,
+    age,
+    grade,
+    note: '대타슬롯'
+  });
+  state.attendedIds.push(id);
+  closeGuestModal();
+  saveState(['attendance']);
+  renderAttendance();
+}
+function removeGuest(id) {
+  state.virtualGuests = state.virtualGuests.filter(g => g.id !== id);
+  state.attendedIds = state.attendedIds.filter(aid => aid !== id);
+  saveState(['attendance']);
+  renderAttendance();
+}
+
+function resetSelections() {
+  if (!confirm('출석 체크, 가상 게스트, 생성된 대진표를 모두 초기화할까요?\n(등록된 회원 기준정보는 유지됩니다)')) return;
+  state.attendedIds = [];
+  state.virtualGuests = [];
+  state.generatedBracket = null;
+  state.matchScores = {};
+  saveState(['attendance', 'bracket', 'scores']);
+  renderAttendance();
+  renderBracket();
+renderScoresTab();
+  renderScoresTab();
+}
+
+function updateStats() {
+  const active = getCheckedAttendees();
+  const male = active.filter(p => p.gender === '남').length;
+  const female = active.filter(p => p.gender === '여').length;
+  const guest = state.virtualGuests.filter(g => state.attendedIds.includes(g.id)).length;
+
+  document.getElementById('statTotal').textContent = `${active.length}명`;
+  document.getElementById('statMale').textContent = `${male}명`;
+  document.getElementById('statFemale').textContent = `${female}명`;
+  document.getElementById('statGuest').textContent = `${guest}명`;
+  document.getElementById('statTeams').textContent = `${Math.floor(active.length / 2)}팀` + (active.length % 2 === 1 ? ' (1명 남음)' : '');
+}
+
+function updateCourtCount(val) {
+  state.courtCount = parseInt(val, 10);
+  ensureCourtArray();
+  saveState(['courtSettings']);
+  renderCourtConfigs();
+}
+
+function renderCourtConfigs() {
+  document.getElementById('courtCount').value = state.courtCount;
+  document.getElementById('roundCount').value = state.roundCount;
+  const container = document.getElementById('courtConfigs');
+  container.innerHTML = '';
+
+  state.courts.forEach((c, idx) => {
+    const box = document.createElement('div');
+    box.className = 'court-box';
+    box.innerHTML = `
+      <h4>
+        <span>🏟️ ${idx + 1}번 코트</span>
+        <span class="badge badge-score">레벨 ${c.level}</span>
+      </h4>
+      <div class="form-group" style="margin-bottom:8px;">
+        <label>경기 유형 선택</label>
+        <select onchange="changeCourtField(${idx}, 'type', this.value)">
+          <option value="혼복" ${c.type === '혼복' ? 'selected' : ''}>혼합복식 (남+여 1팀)</option>
+          <option value="남복" ${c.type === '남복' ? 'selected' : ''}>남자복식 (남+남 1팀)</option>
+          <option value="여복" ${c.type === '여복' ? 'selected' : ''}>여자복식 (여+여 1팀)</option>
+          <option value="복식" ${c.type === '복식' ? 'selected' : ''}>일반복식 (성별 무관)</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>코트 실력 레벨 (1=최상위 ~ 4=초보)</label>
+        <select onchange="changeCourtField(${idx}, 'level', parseInt(this.value,10))">
+          <option value="1" ${c.level === 1 ? 'selected' : ''}>1 (최상위 그룹)</option>
+          <option value="2" ${c.level === 2 ? 'selected' : ''}>2 (중상위 그룹)</option>
+          <option value="3" ${c.level === 3 ? 'selected' : ''}>3 (중하위 그룹)</option>
+          <option value="4" ${c.level === 4 ? 'selected' : ''}>4 (초보자 그룹)</option>
+        </select>
+      </div>
+    `;
+    container.appendChild(box);
+  });
+}
+
+function changeCourtField(idx, key, val) {
+  state.courts[idx][key] = val;
+  saveState(['courtSettings']);
+  renderCourtConfigs();
+}
+
+// --- 대진표 생성 ---
+function onClickGenerate() {
+  generateBracket();
+}
+
+// 원본 배열을 유지하면서 Fisher-Yates 방식으로 요소 순서를 무작위로 섞는다.
+function shuffle(arr) {
+  const a = [...arr];
+  // 뒤에서부터 현재 위치와 앞쪽의 임의 위치를 바꿔 균등하게 섞는다.
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+// 점수 내림차순 정렬 (동점·동연령대는 랜덤)
+// 먼저 섞어 동점자의 원래 입력 순서가 우선되지 않도록 한다.
+function sortBySkillRandomTie(list) {
+  return shuffle(list).sort((a, b) => {
+    const sa = calcScore(a), sb = calcScore(b);
+    if (sb !== sa) return sb - sa;
+    // 같은 점수면 나이대가 비슷할 경우 랜덤 유지, 다를 경우 약간 반영하되 랜덤성 부여
+    return 0;
+  });
+}
+
+// 출석자와 코트 설정을 바탕으로 코트 배정, 팀 구성, 라운드 편성 및 화면 반영을 진행한다.
+function generateBracket() {
+  const attendees = getCheckedAttendees();
+  if (attendees.length < 4) {
+    alert('대진표를 만들려면 정회원 또는 가상 게스트 출석자가 최소 4명 이상 필요합니다.');
+    return;
+  }
+
+  // 남녀 분리 후 실력순 정렬(동점 랜덤)
+  let males = sortBySkillRandomTie(attendees.filter(p => p.gender === '남'));
+  let females = sortBySkillRandomTie(attendees.filter(p => p.gender === '여'));
+
+  // 코트를 레벨(1 -> 4) 오름차순으로 정렬하여 상위 레벨 코트부터 인원 배정
+  const sortedCourts = [...state.courts].sort((a, b) => a.level - b.level);
+  const totalCourts = sortedCourts.length;
+
+  // 각 코트별 목표 인원수 계산 (최소 4명 이상, 전체 출석 인원을 균등 분배하되 짝수 단위 우선)
+  const totalPeople = attendees.length;
+  const baseEvenPairs = Math.floor(totalPeople / 2);
+  const pairsPerCourt = new Array(totalCourts).fill(Math.floor(baseEvenPairs / totalCourts));
+  let remPairs = baseEvenPairs % totalCourts;
+  // 균등 분배 후 남은 2인 단위를 앞쪽 코트부터 하나씩 추가한다.
+  for (let i = 0; i < remPairs; i++) pairsPerCourt[i]++;
+
+  // 코트별 인원 할당
+  const courtAssignments = sortedCourts.map((court, idx) => ({
+    court,
+    targetPeople: pairsPerCourt[idx] * 2,
+    players: [],
+    teams: [],
+    rounds: []
+  }));
+
+  // 1단계: 종목 제약이 엄격한 코트(혼복/남복/여복) 및 레벨 순으로 인원 배정
+  // 레벨 1부터 순서대로 순회하면서 해당 코트 유형에 맞는 상위 실력자를 뽑음
+  // 코트별로 필요한 인원을 종목 조건에 맞춰 남녀 대기 목록에서 가져온다.
+  for (let i = 0; i < courtAssignments.length; i++) {
+    const item = courtAssignments[i];
+    const need = item.targetPeople;
+    const type = item.court.type;
+
+    if (type === '혼복') {
+      const half = Math.floor(need / 2);
+      const takeM = Math.min(half, males.length);
+      const takeF = Math.min(half, females.length);
+      item.players.push(...males.splice(0, takeM), ...females.splice(0, takeF));
+    } else if (type === '남복') {
+      const takeM = Math.min(need, males.length);
+      item.players.push(...males.splice(0, takeM));
+    } else if (type === '여복') {
+      const takeF = Math.min(need, females.length);
+      item.players.push(...females.splice(0, takeF));
+    } else {
+      // 일반복식: 남은 남녀 합쳐서 점수순 상위 need명 뽑기
+      const combined = sortBySkillRandomTie([...males, ...females]);
+      const picked = combined.slice(0, need);
+      const pickedIds = new Set(picked.map(p => p.id));
+      males = males.filter(m => !pickedIds.has(m.id));
+      females = females.filter(f => !pickedIds.has(f.id));
+      item.players.push(...picked);
+    }
+  }
+
+  // 성비 부족 등으로 목표 인원을 못 채운 코트가 있다면 남은 인원으로 보충
+  let leftovers = sortBySkillRandomTie([...males, ...females]);
+  // 각 코트의 목표 인원에 모자란 만큼 남은 출석자를 순서대로 채운다.
+  for (let i = 0; i < courtAssignments.length; i++) {
+    const item = courtAssignments[i];
+    // 남은 선수가 있고 해당 코트에 빈자리가 있는 동안 한 명씩 보충한다.
+    while (item.players.length < item.targetPeople && leftovers.length > 0) {
+      item.players.push(leftovers.shift());
+    }
+  }
+  // 혹시 1명 홀수가 남으면 마지막 코트에 대기자로 표시
+  const unassigned = leftovers;
+
+  // 2단계: 각 코트 내부에서 점수와 나이를 고려한 균형 고정 파트너(팀) 구성
+  // 각 코트의 선수 명단으로 고정 팀을 만든 뒤 해당 코트의 라운드를 편성한다.
+  courtAssignments.forEach(item => {
+    item.teams = buildBalancedTeams(item.players, item.court.type);
+    item.rounds = buildCourtRounds(item.teams, state.roundCount);
+  });
+
+  // 원래 코트 번호(1번 코트 ~ N번 코트) 순으로 다시 정렬해 출력
+  courtAssignments.sort((a, b) => a.court.id - b.court.id);
+
+  const nowObj = new Date();
+  const y = nowObj.getFullYear();
+  const m = String(nowObj.getMonth() + 1).padStart(2, '0');
+  const d = String(nowObj.getDate()).padStart(2, '0');
+  state.generatedBracket = {
+    date: `${y}-${m}-${d}`,
+    createdAt: nowObj.toLocaleString('ko-KR'),
+    roundCount: state.roundCount,
+    courts: courtAssignments,
+    unassigned
+  };
+  state.matchScores = {};
+  saveState(['bracket', 'scores']);
+  renderBracket();
+  renderScoresTab();
+  switchTab('result');
+}
+
+function getTeamLabelForSort(p1, p2) {
+  const names = [p1 && p1.name ? p1.name : '', p2 && p2.name ? p2.name : '']
+    .filter(Boolean)
+    .sort((a, b) => a.localeCompare(b, 'ko'));
+  return names.join(' · ');
+}
+
+// 코트 내 인원으로 점수와 나이를 고려한 밸런스 고정 파트너 팀 구성 후 팀명 가나다순 정렬 및 팀번호 부여
+// 혼복은 성별 간 실력 균형을, 그 외 종목은 전체 선수 간 실력 균형을 우선한다.
+function buildBalancedTeams(players, courtType) {
+  const rawPairs = [];
+  if (courtType === '혼복') {
+    const ms = sortBySkillRandomTie(players.filter(p => p.gender === '남'));
+    const fs = sortBySkillRandomTie(players.filter(p => p.gender === '여'));
+    const pairCnt = Math.min(ms.length, fs.length);
+    // 하이-로우 매칭 (가장 잘하는 남자 + 보완이 필요한 여자) + 나이 고려
+    // 실력순 남자 목록과 역순 여자 목록을 짝지어 각 팀의 실력 차이를 줄인다.
+    for (let i = 0; i < pairCnt; i++) {
+      const p1 = ms[i];
+      const p2 = fs[pairCnt - 1 - i];
+      rawPairs.push([p1, p2]);
+    }
+    // 성비 불균형으로 남은 인원 처리
+    const rem = [...ms.slice(pairCnt), ...fs.slice(pairCnt)];
+    // 성별 조합 조건을 더 적용할 수 없는 잔여 인원을 두 명씩 팀으로 묶는다.
+    for (let i = 0; i + 1 < rem.length; i += 2) {
+      rawPairs.push([rem[i], rem[i + 1]]);
+    }
+  } else {
+    // 남복, 여복, 일반복식: 점수순 정렬 후 하이-로우(강+약) 조합으로 팀 간 실력 편차 최소화
+    const sorted = [...players].sort((a, b) => {
+      const diff = calcScore(b) - calcScore(a);
+      if (diff !== 0) return diff;
+      // 동점일 경우 나이가 비슷한 사람끼리 뭉치지 않게 살짝 분산 + 랜덤
+      return (getAgeNum(a) - getAgeNum(b)) * (Math.random() > 0.5 ? 1 : -1);
+    });
+    const half = Math.floor(sorted.length / 2);
+    // 실력순 앞쪽 선수와 뒤쪽 선수를 짝지어 팀 간 실력 편차를 줄인다.
+    for (let i = 0; i < half; i++) {
+      const p1 = sorted[i];
+      const p2 = sorted[sorted.length - 1 - i];
+      rawPairs.push([p1, p2]);
+    }
+  }
+
+  // 각 팀 내부 선수 이름도 가나다순으로 정리하고, 팀 목록 자체도 가나다순으로 정렬한 뒤 1팀, 2팀... 번호 부여
+  const sortedPairs = rawPairs
+    .map(([a, b]) => {
+      const ordered = [a, b].sort((x, y) => String(x.name || '').localeCompare(String(y.name || ''), 'ko'));
+      return [ordered[0], ordered[1]];
+    })
+    .sort((pairA, pairB) => {
+      const labelA = getTeamLabelForSort(pairA[0], pairA[1]);
+      const labelB = getTeamLabelForSort(pairB[0], pairB[1]);
+      return labelA.localeCompare(labelB, 'ko');
+    });
+
+  return sortedPairs.map(([p1, p2], idx) => makeTeamObj(idx + 1, p1, p2));
+}
+
+// 두 선수를 한 팀 객체로 묶고, 팀 번호와 경기 편성에 사용할 실력·나이 정보를 계산한다.
+function makeTeamObj(idx, p1, p2) {
+  const s1 = calcScore(p1), s2 = calcScore(p2);
+  return {
+    teamNo: idx,
+    p1,
+    p2,
+    totalScore: s1 + s2,
+    avgAge: Math.round((getAgeNum(p1) + getAgeNum(p2)) / 2)
+  };
+}
+
+// 한 코트 안에서 모든 팀이 동일한 경기 수를 치르고, 미대전 상대(1회전) 우선 후 재대결을 배정하도록 편성
+// 상대 조합을 먼저 만들고, 이어 연속 출전을 줄이는 순서로 라운드에 배치한다.
+function buildCourtRounds(teams, roundCount) {
+  const rounds = [];
+  const n = teams.length;
+  if (n < 2) return rounds;
+
+  const targetK = Math.max(1, Math.round((roundCount * 2) / n));
+  let gamesPerTeam = targetK;
+  // 총 경기 참가 횟수가 짝수가 되도록 팀별 경기 수를 필요한 경우 1 늘린다.
+  while ((n * gamesPerTeam) % 2 !== 0) {
+    gamesPerTeam += 1;
+  }
+  const totalMatches = (n * gamesPerTeam) / 2;
+
+  const teamByNo = new Map();
+  teams.forEach(t => teamByNo.set(t.teamNo, t));
+
+  const pairKey = (a, b) => (a < b ? `${a}-${b}` : `${b}-${a}`);
+  const allPairs = [];
+  // 이후 상대 선택에서 미대전 조합을 우선할 수 있도록 가능한 팀 조합을 기록한다.
+  for (let i = 0; i < n; i++) {
+    // 같은 조합을 중복 저장하지 않도록 현재 팀 뒤에 있는 팀만 짝으로 만든다.
+    for (let j = i + 1; j < n; j++) {
+      allPairs.push([teams[i].teamNo, teams[j].teamNo]);
+    }
+  }
+
+  const remDeg = new Map();
+  const pairCount = new Map();
+  teams.forEach(t => remDeg.set(t.teamNo, gamesPerTeam));
+  allPairs.forEach(([a, b]) => pairCount.set(pairKey(a, b), 0));
+
+  const chosenPairs = [];
+
+  // 남은 경기 수를 모두 채우도록 팀 조합을 탐색하며, 실패한 선택은 되돌린다.
+  function backtrack(step) {
+    if (step === totalMatches) {
+      // 모든 팀의 남은 경기 수가 0이어야 완성된 편성으로 인정한다.
+      for (const t of teams) {
+        if (remDeg.get(t.teamNo) !== 0) return false;
+      }
+      return true;
+    }
+
+    // 남은 경기가 적은 팀부터 선택해 편성 막바지에 경기 수가 맞지 않는 상황을 줄인다.
+    const active = teams
+      .filter(t => remDeg.get(t.teamNo) > 0)
+      .sort((a, b) => {
+        const da = remDeg.get(a.teamNo);
+        const db = remDeg.get(b.teamNo);
+        if (da !== db) return da - db;
+        return Math.random() - 0.5;
+      });
+
+    if (active.length < 2) return false;
+    const u = active[0].teamNo;
+
+    // 기존 대전 횟수가 적고 남은 경기 수도 많은 팀을 우선 상대 후보로 둔다.
+    const opponents = teams
+      .filter(t => t.teamNo !== u && remDeg.get(t.teamNo) > 0)
+      .sort((a, b) => {
+        const ca = pairCount.get(pairKey(u, a.teamNo)) || 0;
+        const cb = pairCount.get(pairKey(u, b.teamNo)) || 0;
+        if (ca !== cb) return ca - cb;
+        const da = remDeg.get(a.teamNo);
+        const db = remDeg.get(b.teamNo);
+        if (db !== da) return db - da;
+        return Math.random() - 0.5;
+      });
+
+    // 상대를 하나씩 시험하고, 이후 조합이 불가능하면 경기 수와 대전 기록을 되돌린다.
+    for (const opp of opponents) {
+      const v = opp.teamNo;
+      const pk = pairKey(u, v);
+      remDeg.set(u, remDeg.get(u) - 1);
+      remDeg.set(v, remDeg.get(v) - 1);
+      pairCount.set(pk, (pairCount.get(pk) || 0) + 1);
+      chosenPairs.push([u, v]);
+
+      if (backtrack(step + 1)) return true;
+
+      chosenPairs.pop();
+      pairCount.set(pk, pairCount.get(pk) - 1);
+      remDeg.set(u, remDeg.get(u) + 1);
+      remDeg.set(v, remDeg.get(v) + 1);
+    }
+    return false;
+  }
+
+  const solved = backtrack(0);
+  if (!solved) {
+    // 백트래킹 한계 대비 짝수 차수 보장 폴백
+    chosenPairs.length = 0;
+    remDeg.clear();
+    pairCount.clear();
+    // 탐색 실패 시 경기 수와 대전 횟수를 초기화하고 그리디 방식으로 다시 편성한다.
+    teams.forEach(t => remDeg.set(t.teamNo, gamesPerTeam));
+    allPairs.forEach(([a, b]) => pairCount.set(pairKey(a, b), 0));
+    // 매 단계에서 남은 경기가 많은 팀을 먼저 고르고, 덜 만난 상대를 우선 배정한다.
+    for (let step = 0; step < totalMatches; step++) {
+      const avail = teams
+        .filter(t => remDeg.get(t.teamNo) > 0)
+        .sort((a, b) => (remDeg.get(b.teamNo) - remDeg.get(a.teamNo)) || (Math.random() - 0.5));
+      if (avail.length < 2) break;
+      const u = avail[0].teamNo;
+      const opps = avail
+        .filter(t => t.teamNo !== u)
+        .sort((a, b) => {
+          const ca = pairCount.get(pairKey(u, a.teamNo)) || 0;
+          const cb = pairCount.get(pairKey(u, b.teamNo)) || 0;
+          if (ca !== cb) return ca - cb;
+          return (remDeg.get(b.teamNo) - remDeg.get(a.teamNo)) || (Math.random() - 0.5);
+        });
+      const v = opps[0].teamNo;
+      remDeg.set(u, remDeg.get(u) - 1);
+      remDeg.set(v, remDeg.get(v) - 1);
+      pairCount.set(pairKey(u, v), (pairCount.get(pairKey(u, v)) || 0) + 1);
+      chosenPairs.push([u, v]);
+    }
+  }
+
+  // 연속 출전 최소화 및 휴식 균형을 고려해 경기 순서 배치 (모든 팀의 총 경기 수는 그대로 동일 유지)
+  const remaining = [...chosenPairs];
+  const consecPlay = new Map();
+  const consecRest = new Map();
+  // 아직 경기를 배치하지 않은 상태이므로 연속 출전·휴식 횟수를 0으로 시작한다.
+  teams.forEach(t => {
+    consecPlay.set(t.teamNo, 0);
+    consecRest.set(t.teamNo, 0);
+  });
+
+  // 남은 경기 중 현재 연속 출전 부담이 가장 적은 경기를 골라 다음 라운드에 둔다.
+  for (let r = 1; r <= remaining.length; ) {
+    let bestIdx = 0;
+    let bestScore = Infinity;
+    // 각 후보 경기의 연속 출전 페널티와 연속 휴식 보너스를 비교한다.
+    for (let i = 0; i < remaining.length; i++) {
+      const [a, b] = remaining[i];
+      const streakPen = ((consecPlay.get(a) || 0) ** 2 + (consecPlay.get(b) || 0) ** 2) * 100;
+      const restBonus = -((consecRest.get(a) || 0) + (consecRest.get(b) || 0)) * 5;
+      const sc = streakPen + restBonus + Math.random() * 2;
+      if (sc < bestScore) {
+        bestScore = sc;
+        bestIdx = i;
+      }
+    }
+
+    let [aNo, bNo] = remaining.splice(bestIdx, 1)[0];
+    if (Math.random() < 0.5) {
+      const tmp = aNo;
+      aNo = bNo;
+      bNo = tmp;
+    }
+
+    const playingSet = new Set([aNo, bNo]);
+    // 이번 경기에 출전한 팀은 출전 연속 횟수를 늘리고, 쉰 팀은 휴식 연속 횟수를 늘린다.
+    teams.forEach(t => {
+      const tno = t.teamNo;
+      if (playingSet.has(tno)) {
+        consecPlay.set(tno, (consecPlay.get(tno) || 0) + 1);
+        consecRest.set(tno, 0);
+      } else {
+        consecPlay.set(tno, 0);
+        consecRest.set(tno, (consecRest.get(tno) || 0) + 1);
+      }
+    });
+
+    const tA = teamByNo.get(aNo);
+    const tB = teamByNo.get(bNo);
+    const resting = teams.filter(t => !playingSet.has(t.teamNo));
+    rounds.push({
+      round: rounds.length + 1,
+      teamA: tA,
+      teamB: tB,
+      resting
+    });
+  }
+
+  return rounds;
+}
+
+function formatPersonLabel(p) {
+  const guestTag = p.isGuest ? ' [대타]' : '';
+  return `${p.name}(${p.gender}/${getPersonAgeGroup(p)}/${p.grade})${guestTag}`;
+}
+
+function renderBracket() {
+  const out = document.getElementById('bracketOutput');
+  const data = state.generatedBracket;
+  if (!data || !data.courts) {
+    out.innerHTML = `<div class="card" style="text-align:center; padding:40px; color:var(--muted);">아직 생성된 대진표가 없습니다. <strong>[1. 출석 및 대진 설정]</strong> 탭에서 출석자를 선택하고 <strong>[게임(대진표) 만들기]</strong>를 눌러주세요.</div>`;
+    return;
+  }
+
+  let html = `
+    <div class="summary-bar">
+      <div class="summary-item">생성 시각: <strong>${data.createdAt}</strong></div>
+      <div class="summary-item">총 라운드: <strong>${data.roundCount}게임</strong></div>
+      <div class="summary-item">운영 방식: <strong>고정 파트너 · 코트 이동 없음</strong></div>
+      ${data.unassigned && data.unassigned.length > 0 ? `<div class="summary-item" style="color:var(--danger);">미배정 홀수 인원: <strong>${data.unassigned.map(p=>p.name).join(', ')}</strong></div>` : ''}
+    </div>
+  `;
+
+  data.courts.forEach(cItem => {
+    const c = cItem.court;
+    html += `
+      <div class="court-result-card">
+        <div class="court-result-header">
+          <div>
+            <strong style="font-size:1.1rem;">🏟️ ${c.id}번 코트</strong>
+            <span style="margin-left:10px; background:#3b82f6; padding:3px 9px; border-radius:6px; font-size:0.85rem;">${c.type}</span>
+            <span style="margin-left:6px; background:#475569; padding:3px 9px; border-radius:6px; font-size:0.85rem;">실력 레벨 ${c.level}</span>
+            <span style="margin-left:6px; background:#059669; padding:3px 9px; border-radius:6px; font-size:0.85rem;">팀당 ${(() => {
+              if (!cItem.teams || cItem.teams.length === 0 || !cItem.rounds || cItem.rounds.length === 0) return 0;
+              const counts = new Map();
+              cItem.teams.forEach(t => counts.set(t.teamNo, 0));
+              cItem.rounds.forEach(r => {
+                if (r.teamA && counts.has(r.teamA.teamNo)) counts.set(r.teamA.teamNo, counts.get(r.teamA.teamNo) + 1);
+                if (r.teamB && counts.has(r.teamB.teamNo)) counts.set(r.teamB.teamNo, counts.get(r.teamB.teamNo) + 1);
+              });
+              const vals = Array.from(counts.values());
+              const minG = Math.min(...vals);
+              const maxG = Math.max(...vals);
+              return minG === maxG ? minG : `${minG}~${maxG}`;
+            })()}게임</span>
+          </div>
+          <div style="font-size:0.85rem; color:#cbd5e1;">배정 인원: ${cItem.players.length}명 (${cItem.teams.length}팀)</div>
+        </div>
+        <div class="team-list-bar">
+          <strong style="align-self:center; margin-right:4px;">📌 고정 파트너:</strong>
+          ${cItem.teams.map(t => `
+            <span class="team-pill">
+              ${t.teamNo}팀: ${formatPersonLabel(t.p1)} + ${formatPersonLabel(t.p2)}
+            </span>
+          `).join('')}
+        </div>
+        <div style="overflow-x:auto;">
+          <table class="round-table">
+            <thead>
+              <tr>
+                <th style="width:90px;">게임</th>
+                <th>대진 (팀 A vs 팀 B)</th>
+                <th style="width:220px;">대기(휴식) 팀</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${cItem.rounds.length === 0 ? `<tr><td colspan="3">팀 수가 부족하여 경기를 생성할 수 없습니다 (최소 2팀 필요).</td></tr>` :
+                cItem.rounds.map(r => `
+                  <tr>
+                    <td><strong>${r.round}게임</strong></td>
+                    <td>
+                      <div class="match-vs">
+                        <div class="team-side">
+                          <strong>[${r.teamA.teamNo}팀]</strong> ${r.teamA.p1.name} · ${r.teamA.p2.name}
+                          <div style="font-size:0.76rem; color:var(--muted);">합계 ${r.teamA.totalScore}점</div>
+                        </div>
+                        <span class="vs-badge">VS</span>
+                        <div class="team-side">
+                          <strong>[${r.teamB.teamNo}팀]</strong> ${r.teamB.p1.name} · ${r.teamB.p2.name}
+                          <div style="font-size:0.76rem; color:var(--muted);">합계 ${r.teamB.totalScore}점</div>
+                        </div>
+                      </div>
+                    </td>
+                    <td class="rest-tag">
+                      ${r.resting.length > 0 ? r.resting.map(rt => `${rt.teamNo}팀(${rt.p1.name}·${rt.p2.name})`).join(', ') : '전 팀 출전'}
+                    </td>
+                  </tr>
+                `).join('')
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+  });
+
+  out.innerHTML = html;
+}
+
+function copyTextWithFallback(text, successMsg) {
+  const tryExecCommand = () => {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.top = '0';
+      ta.style.left = '0';
+      ta.style.width = '1px';
+      ta.style.height = '1px';
+      ta.style.opacity = '0.01';
+      document.body.appendChild(ta);
+
+      if (navigator.userAgent.match(/ipad|ipod|iphone/i)) {
+        const range = document.createRange();
+        range.selectNodeContents(ta);
+        const sel = window.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(range);
+        ta.setSelectionRange(0, text.length);
+      } else {
+        ta.select();
+        ta.setSelectionRange(0, text.length);
+      }
+
+      const ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      return ok;
+    } catch (e) {
+      return false;
+    }
+  };
+
+  if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function' && window.isSecureContext) {
+    navigator.clipboard.writeText(text).then(() => {
+      alert(successMsg);
+    }).catch(() => {
+      if (tryExecCommand()) {
+        alert(successMsg);
+      } else {
+        window.prompt('아래 내용을 길게 눌러 복사하세요:', text);
+      }
+    });
+    return;
+  }
+
+  if (tryExecCommand()) {
+    alert(successMsg);
+  } else {
+    window.prompt('아래 내용을 길게 눌러 복사하세요:', text);
+  }
+}
+
+function copyBracketText() {
+  const data = state.generatedBracket;
+  if (!data) return alert('먼저 대진표를 생성해주세요.');
+  let lines = [`🏸 [배드민턴 월례모임 대진표] (${data.createdAt})\n`];
+  data.courts.forEach(cItem => {
+    const c = cItem.court;
+    lines.push(`■ ${c.id}번 코트 [${c.type} / 레벨 ${c.level}]`);
+    cItem.teams.forEach(t => {
+      lines.push(`  - ${t.teamNo}팀: ${formatPersonLabel(t.p1)} + ${formatPersonLabel(t.p2)}`);
+    });
+    cItem.rounds.forEach(r => {
+      const restStr = r.resting.length > 0 ? ` (휴식: ${r.resting.map(x => x.teamNo + '팀').join(',')})` : '';
+      lines.push(`  ${r.round}게임: ${r.teamA.teamNo}팀(${r.teamA.p1.name}·${r.teamA.p2.name}) vs ${r.teamB.teamNo}팀(${r.teamB.p1.name}·${r.teamB.p2.name})${restStr}`);
+    });
+    lines.push('');
+  });
+  copyTextWithFallback(lines.join('\n'), '카카오톡에 붙여넣기 좋은 형태로 대진표가 복사되었습니다!');
+}
+
+// --- TAB 3: 회원(기준정보) 관리 ---
+let inlineEditingMemberId = null;
+let memberSortKey = 'name';
+let memberSortDir = 'asc'; // 'asc' | 'desc'
+
+function escapeAttr(val) {
+  return String(val ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+function toggleMemberSort(key) {
+  if (memberSortKey === key) {
+    memberSortDir = memberSortDir === 'asc' ? 'desc' : 'asc';
+  } else {
+    memberSortKey = key;
+    // 실력점수와 연령(나이)은 처음 클릭 시 높은 순/많은 순이 자연스러우므로 각각 알맞게 초기 방향 설정
+    memberSortDir = (key === 'score') ? 'desc' : 'asc';
+  }
+  updateMemberSortHeaders();
+  renderMembersTable();
+}
+
+function updateMemberSortHeaders() {
+  const keys = ['name', 'gender', 'birthYear', 'age', 'grade', 'score', 'note'];
+  keys.forEach(k => {
+    const th = document.getElementById(`thSort_${k}`);
+    const arrow = document.getElementById(`sortArrow_${k}`);
+    if (!th || !arrow) return;
+    if (k === memberSortKey) {
+      th.classList.add('active-sort');
+      arrow.textContent = memberSortDir === 'asc' ? '▲' : '▼';
+    } else {
+      th.classList.remove('active-sort');
+      arrow.textContent = '⇅';
+    }
+  });
+}
+
+function getSortedMembersForTable(list) {
+  const dir = memberSortDir === 'asc' ? 1 : -1;
+  const gradeOrder = { 'A': 1, 'B': 2, 'C': 3, 'D': 4, 'E': 5 };
+
+  return [...list].sort((a, b) => {
+    let cmp = 0;
+    if (memberSortKey === 'name') {
+      cmp = String(a.name || '').localeCompare(String(b.name || ''), 'ko');
+    } else if (memberSortKey === 'gender') {
+      cmp = String(a.gender || '').localeCompare(String(b.gender || ''), 'ko');
+    } else if (memberSortKey === 'birthYear') {
+      const byA = normalizeBirthYear(a.birthYear);
+      const byB = normalizeBirthYear(b.birthYear);
+      if (byA === null && byB === null) cmp = 0;
+      else if (byA === null) return 1; // 미입력은 항상 하단 배치
+      else if (byB === null) return -1;
+      else cmp = byA - byB;
+    } else if (memberSortKey === 'age') {
+      cmp = getPersonExactAge(a) - getPersonExactAge(b);
+    } else if (memberSortKey === 'grade') {
+      const gA = gradeOrder[String(a.grade || 'C').toUpperCase()] || 99;
+      const gB = gradeOrder[String(b.grade || 'C').toUpperCase()] || 99;
+      cmp = gA - gB;
+    } else if (memberSortKey === 'score') {
+      cmp = calcScore(a) - calcScore(b);
+    } else if (memberSortKey === 'note') {
+      const nA = String(a.note || '').trim();
+      const nB = String(b.note || '').trim();
+      if (!nA && !nB) cmp = 0;
+      else if (!nA) return 1; // 빈 비고는 하단 배치
+      else if (!nB) return -1;
+      else cmp = nA.localeCompare(nB, 'ko');
+    }
+
+    if (cmp !== 0) return cmp * dir;
+    // 동률일 때는 이름 가나다순 보조 정렬
+    return String(a.name || '').localeCompare(String(b.name || ''), 'ko');
+  });
+}
+
+function normalizeMemberDate(value) {
+  if (value === undefined || value === null || value === '') return '';
+  if (value instanceof Date) {
+    if (Number.isNaN(value.getTime())) return '';
+    return `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, '0')}-${String(value.getDate()).padStart(2, '0')}`;
+  }
+
+  if (typeof value === 'number' && Number.isFinite(value)) {
+    if (value < 10000 || value > 100000) return normalizeMemberDate(String(value));
+    const date = new Date(Date.UTC(1899, 11, 30) + Math.floor(value) * 86400000);
+    return Number.isNaN(date.getTime()) ? '' : date.toISOString().slice(0, 10);
+  }
+
+  const text = String(value).trim();
+  const compact = text.match(/^(\d{4})(\d{2})(\d{2})$/);
+  const separated = text.match(/^(\d{4})\D+(\d{1,2})\D+(\d{1,2})/);
+  const match = compact || separated;
+  if (!match) return '';
+
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) return '';
+  return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+}
+
+function calculateMembershipDuration(joinDate, now = new Date()) {
+  const normalized = normalizeMemberDate(joinDate);
+  if (!normalized) return '-';
+
+  const [year, month, day] = normalized.split('-').map(Number);
+  let months = (now.getFullYear() - year) * 12 + now.getMonth() + 1 - month;
+  const anniversaryDay = Math.min(day, new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate());
+  if (now.getDate() < anniversaryDay) months -= 1;
+  if (months < 0) return '가입 예정';
+
+  const years = Math.floor(months / 12);
+  const remainingMonths = months % 12;
+  return years > 0 ? `${years}년 ${remainingMonths}개월` : `${remainingMonths}개월`;
+}
+
+function isFederationRegistered(value) {
+  if (value === true) return true;
+  return ['1', 'true', 'yes', 'y', '예', '등록', '등록됨', 'o', '✓']
+    .includes(String(value ?? '').trim().toLowerCase());
+}
+
+function readAdminMemberFields(getElement) {
+  const value = (key) => String(getElement(key)?.value ?? '').trim();
+  const federationCheckbox = getElement('FederationRegistered');
+  return {
+    joinDate: normalizeMemberDate(value('JoinDate')),
+    federationRegistered: !!(federationCheckbox && federationCheckbox.checked),
+    cityGrade: value('CityGrade'),
+    chungnamGrade: value('ChungnamGrade'),
+    nationalGrade: value('NationalGrade'),
+    phone: value('Phone'),
+    address: value('Address'),
+    birthDate: normalizeMemberDate(value('BirthDate')),
+    membershipStatus: value('MembershipStatus'),
+    adminNote: value('AdminNote'),
+    vehicleNumber: value('VehicleNumber')
+  };
+}
+
+function updateMemberDurationPreview() {
+  const dateInput = document.getElementById('mJoinDate');
+  const durationInput = document.getElementById('mJoinDuration');
+  if (durationInput) durationInput.value = dateInput && dateInput.value
+    ? calculateMembershipDuration(dateInput.value)
+    : '';
+}
+
+function updateMemberBirthYearPreview() {
+  const birthDateInput = document.getElementById('mBirthDate');
+  const birthYearInput = document.getElementById('mBirthYear');
+  const birthDate = normalizeMemberDate(birthDateInput ? birthDateInput.value : '');
+  if (birthYearInput) birthYearInput.value = birthDate ? birthDate.slice(0, 4) : '';
+}
+
+function updateInlineMemberDurationPreview(id) {
+  const dateInput = document.getElementById(`inlineJoinDate_${id}`);
+  const durationLabel = document.getElementById(`inlineJoinDuration_${id}`);
+  if (durationLabel) {
+    durationLabel.textContent = dateInput && dateInput.value
+      ? calculateMembershipDuration(dateInput.value)
+      : '-';
+  }
+}
+
+function updateInlineMemberBirthYearPreview(id) {
+  const birthDateInput = document.getElementById(`inlineBirthDate_${id}`);
+  const birthYearInput = document.getElementById(`inlineBirthYear_${id}`);
+  const birthDate = normalizeMemberDate(birthDateInput ? birthDateInput.value : '');
+  if (!birthYearInput) return;
+  birthYearInput.value = birthDate
+    ? birthDate.slice(0, 4)
+    : (birthYearInput.dataset.originalYear || '');
+}
+
+function renderMembersTable() {
+  updateMemberSortHeaders();
+  const tbody = document.getElementById('memberTableBody');
+  tbody.innerHTML = '';
+  const sortedMembers = getSortedMembersForTable(state.members);
+  const adminMode = isAdminUnlocked();
+  const inlineEditColspan = adminMode ? 21 : 9;
+  sortedMembers.forEach((m, idx) => {
+    const byStr = m.birthYear ? `${escapeAttr(m.birthYear)}년생` : '<span style="color:var(--muted);">미입력</span>';
+    const ageGroup = getPersonAgeGroup(m);
+    const exactAge = getPersonExactAge(m);
+    const membershipStatus = normalizeMembershipStatus(m.membershipStatus);
+    const isEditing = inlineEditingMemberId === m.id;
+    const adminCells = adminMode ? `
+      <td class="admin-only-control">${escapeAttr(normalizeMemberDate(m.joinDate) || '-')}</td>
+      <td class="admin-only-control">${escapeAttr(calculateMembershipDuration(m.joinDate))}</td>
+      <td class="admin-only-control">${isFederationRegistered(m.federationRegistered) ? '등록' : '미등록'}</td>
+      <td class="admin-only-control">${escapeAttr(m.cityGrade || '-')}</td>
+      <td class="admin-only-control">${escapeAttr(m.chungnamGrade || '-')}</td>
+      <td class="admin-only-control">${escapeAttr(m.nationalGrade || '-')}</td>
+      <td class="admin-only-control">${escapeAttr(m.phone || '-')}</td>
+      <td class="admin-only-control">${escapeAttr(m.address || '-')}</td>
+      <td class="admin-only-control">${escapeAttr(normalizeMemberDate(m.birthDate) || '-')}</td>
+      <td class="admin-only-control">${escapeAttr(membershipStatus)}</td>
+      <td class="admin-only-control">${escapeAttr(m.adminNote || '-')}</td>
+      <td class="admin-only-control">${escapeAttr(m.vehicleNumber || '-')}</td>
+    ` : '';
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${idx + 1}</td>
+      <td><strong>${escapeAttr(m.name)}</strong></td>
+      <td><span class="badge ${m.gender === '남' ? 'badge-m' : 'badge-f'}">${escapeAttr(m.gender)}</span></td>
+      <td>${byStr}</td>
+      <td><strong>${ageGroup}</strong> <span style="font-size:0.78rem; color:var(--muted);">(${exactAge}세)</span></td>
+      <td><strong>${escapeAttr(m.grade)}</strong></td>
+      <td><span class="badge badge-score">${calcScore(m)}점</span></td>
+      <td>${escapeAttr(m.note || '-')}</td>
+      ${adminCells}
+      <td class="member-manage-col">
+        <button type="button" class="btn ${isEditing ? 'btn-primary' : 'btn-outline'} btn-sm" onclick="editMember('${m.id}')">${isEditing ? '수정중' : '수정'}</button>
+        <button type="button" class="btn btn-danger btn-sm" onclick="deleteMember('${m.id}')">삭제</button>
+      </td>
+    `;
+    tbody.appendChild(tr);
+
+    if (isEditing) {
+      const birthVal = m.birthYear || (new Date().getFullYear() - (parseInt(m.age, 10) || 40));
+      const editTr = document.createElement('tr');
+      editTr.className = 'inline-edit-row';
+      editTr.innerHTML = `
+        <td colspan="${inlineEditColspan}">
+          <div class="inline-edit-box">
+            <span class="badge badge-score">✏️ ${escapeAttr(m.name)} 수정</span>
+            <div class="inline-edit-field">
+              <label>이름</label>
+              <input type="text" id="inlineName_${m.id}" value="${escapeAttr(m.name)}" style="width:105px;" />
+            </div>
+            <div class="inline-edit-field">
+              <label>성별</label>
+              <select id="inlineGender_${m.id}">
+                <option value="남" ${m.gender === '남' ? 'selected' : ''}>남</option>
+                <option value="여" ${m.gender === '여' ? 'selected' : ''}>여</option>
+              </select>
+            </div>
+            <div class="inline-edit-field">
+              <label>출생연도(자동)</label>
+              <input type="text" id="inlineBirthYear_${m.id}" value="${escapeAttr(birthVal)}" data-original-year="${escapeAttr(m.birthYear || '')}" readonly style="width:92px;" />
+            </div>
+            <div class="inline-edit-field">
+              <label>급수</label>
+              <select id="inlineGrade_${m.id}">
+                <option value="A" ${m.grade === 'A' ? 'selected' : ''}>A</option>
+                <option value="B" ${m.grade === 'B' ? 'selected' : ''}>B</option>
+                <option value="C" ${m.grade === 'C' ? 'selected' : ''}>C</option>
+                <option value="D" ${m.grade === 'D' ? 'selected' : ''}>D</option>
+                <option value="E" ${m.grade === 'E' ? 'selected' : ''}>E</option>
+              </select>
+            </div>
+            <div class="inline-edit-field">
+              <label>비고</label>
+              <input type="text" id="inlineNote_${m.id}" value="${escapeAttr(m.note || '')}" placeholder="비고" style="width:120px;" />
+            </div>
+            ${adminMode ? `
+              <div class="inline-edit-field admin-only-control">
+                <label>가입일자</label>
+                <input type="date" id="inlineJoinDate_${m.id}" value="${escapeAttr(normalizeMemberDate(m.joinDate))}" onchange="updateInlineMemberDurationPreview('${m.id}')" />
+              </div>
+              <div class="inline-edit-field admin-only-control">
+                <label>가입기간(자동)</label>
+                <span id="inlineJoinDuration_${m.id}">${escapeAttr(calculateMembershipDuration(m.joinDate))}</span>
+              </div>
+              <div class="inline-edit-field admin-only-control">
+                <label>연합회원 등록</label>
+                <input type="checkbox" id="inlineFederationRegistered_${m.id}" ${isFederationRegistered(m.federationRegistered) ? 'checked' : ''} />
+              </div>
+              <div class="inline-edit-field admin-only-control">
+                <label>시급수</label>
+                <input type="text" id="inlineCityGrade_${m.id}" value="${escapeAttr(m.cityGrade || '')}" />
+              </div>
+              <div class="inline-edit-field admin-only-control">
+                <label>충남급수</label>
+                <input type="text" id="inlineChungnamGrade_${m.id}" value="${escapeAttr(m.chungnamGrade || '')}" />
+              </div>
+              <div class="inline-edit-field admin-only-control">
+                <label>전국급수</label>
+                <input type="text" id="inlineNationalGrade_${m.id}" value="${escapeAttr(m.nationalGrade || '')}" />
+              </div>
+              <div class="inline-edit-field admin-only-control">
+                <label>연락처</label>
+                <input type="tel" id="inlinePhone_${m.id}" value="${escapeAttr(m.phone || '')}" />
+              </div>
+              <div class="inline-edit-field admin-only-control">
+                <label>주소</label>
+                <input type="text" id="inlineAddress_${m.id}" value="${escapeAttr(m.address || '')}" />
+              </div>
+              <div class="inline-edit-field admin-only-control">
+                <label>생년월일</label>
+                <input type="date" id="inlineBirthDate_${m.id}" value="${escapeAttr(normalizeMemberDate(m.birthDate))}" onchange="updateInlineMemberBirthYearPreview('${m.id}')" />
+              </div>
+              <div class="inline-edit-field admin-only-control">
+                <label>가입현황</label>
+                <select id="inlineMembershipStatus_${m.id}">
+                  <option value="정회원" ${membershipStatus === '정회원' ? 'selected' : ''}>정회원</option>
+                  <option value="준회원" ${membershipStatus === '준회원' ? 'selected' : ''}>준회원</option>
+                  <option value="정지" ${membershipStatus === '정지' ? 'selected' : ''}>정지</option>
+                  <option value="탈퇴" ${membershipStatus === '탈퇴' ? 'selected' : ''}>탈퇴</option>
+                </select>
+              </div>
+              <div class="inline-edit-field admin-only-control">
+                <label>관리자 비고</label>
+                <input type="text" id="inlineAdminNote_${m.id}" value="${escapeAttr(m.adminNote || '')}" />
+              </div>
+              <div class="inline-edit-field admin-only-control">
+                <label>차량번호</label>
+                <input type="text" id="inlineVehicleNumber_${m.id}" value="${escapeAttr(m.vehicleNumber || '')}" />
+              </div>
+            ` : ''}
+            <div class="inline-edit-field" style="justify-content:flex-end;">
+              <label>&nbsp;</label>
+              <div style="display:flex; gap:6px;">
+                <button type="button" class="btn btn-primary btn-sm" onclick="saveInlineMember('${m.id}')">✓ 저장</button>
+                <button type="button" class="btn btn-outline btn-sm" onclick="cancelInlineEdit()">취소</button>
+              </div>
+            </div>
+          </div>
+        </td>
+      `;
+      tbody.appendChild(editTr);
+    }
+  });
+}
+
+function saveInlineMember(id) {
+  if (!isAdminUnlocked()) return;
+  const target = state.members.find(m => m.id === id);
+  if (!target) return;
+  const attendedIdsBefore = JSON.stringify(state.attendedIds);
+
+  const name = (document.getElementById(`inlineName_${id}`)?.value || '').trim();
+  const gender = document.getElementById(`inlineGender_${id}`)?.value || '남';
+  const rawBirth = (document.getElementById(`inlineBirthYear_${id}`)?.value || '').trim();
+  const adminFields = readAdminMemberFields((key) => document.getElementById(`inline${key}_${id}`));
+  const birthYear = adminFields.birthDate ? normalizeBirthYear(adminFields.birthDate) : normalizeBirthYear(rawBirth);
+  const grade = document.getElementById(`inlineGrade_${id}`)?.value || 'C';
+  const note = (document.getElementById(`inlineNote_${id}`)?.value || '').trim();
+
+  if (!name) {
+    alert('회원 이름을 입력해주세요.');
+    return;
+  }
+  if (!birthYear) {
+    alert('생년월일을 입력하거나 기존 출생연도 정보를 확인해주세요.');
+    return;
+  }
+
+  target.name = name;
+  target.gender = gender;
+  target.birthYear = birthYear;
+  target.age = getPersonAgeGroup({ birthYear });
+  target.grade = grade;
+  target.note = note;
+  Object.assign(target, adminFields);
+  if (!isRegularMember(target)) {
+    state.attendedIds = state.attendedIds.filter(attendedId => attendedId !== target.id);
+  }
+
+  inlineEditingMemberId = null;
+  saveState(attendedIdsBefore === JSON.stringify(state.attendedIds)
+    ? ['members']
+    : ['members', 'attendance']);
+  if (!_emptySheetMode || document.querySelector('.container').style.display !== 'none') {
+    renderMembersTable();
+    renderAttendance();
+  }
+}
+
+function cancelInlineEdit() {
+  inlineEditingMemberId = null;
+  renderMembersTable();
+}
+
+function saveMemberForm() {
+  const attendedIdsBefore = JSON.stringify(state.attendedIds);
+  const id = document.getElementById('editMemberId').value;
+  const name = document.getElementById('mName').value.trim();
+  const gender = document.getElementById('mGender').value;
+  const rawBirth = document.getElementById('mBirthYear').value.trim();
+  const adminFields = readAdminMemberFields((key) => document.getElementById(`m${key}`));
+  const birthYear = adminFields.birthDate ? normalizeBirthYear(adminFields.birthDate) : normalizeBirthYear(rawBirth);
+  const grade = document.getElementById('mGrade').value;
+  const note = document.getElementById('mNote').value.trim();
+
+  if (!name) {
+    alert('회원 이름을 입력해주세요.');
+    return;
+  }
+  if (!birthYear) {
+    alert('생년월일을 입력하거나 기존 출생연도 정보를 확인해주세요.');
+    return;
+  }
+
+  if (id) {
+    const target = state.members.find(m => m.id === id);
+    if (target) {
+      target.name = name;
+      target.gender = gender;
+      target.birthYear = birthYear;
+      target.age = getPersonAgeGroup({ birthYear });
+      target.grade = grade;
+      target.note = note;
+      Object.assign(target, adminFields);
+      if (!isRegularMember(target)) {
+        state.attendedIds = state.attendedIds.filter(attendedId => attendedId !== target.id);
+      }
+    }
+  } else {
+    const newId = 'm_' + Date.now();
+    state.members.push({ id: newId, name, gender, birthYear, age: getPersonAgeGroup({ birthYear }), grade, note, ...adminFields });
+  }
+
+  inlineEditingMemberId = null;
+  resetMemberForm();
+  saveState(attendedIdsBefore === JSON.stringify(state.attendedIds)
+    ? ['members']
+    : ['members', 'attendance']);
+  renderMembersTable();
+  renderAttendance();
+}
+
+function editMember(id) {
+  if (!isAdminUnlocked()) return;
+  const m = state.members.find(x => x.id === id);
+  if (!m) return;
+  if (inlineEditingMemberId === id) {
+    inlineEditingMemberId = null;
+    renderMembersTable();
+    return;
+  }
+  inlineEditingMemberId = id;
+  renderMembersTable();
+  setTimeout(() => {
+    const nameInput = document.getElementById(`inlineName_${id}`);
+    if (nameInput) nameInput.focus();
+  }, 20);
+}
+
+function resetMemberForm() {
+  document.getElementById('editMemberId').value = '';
+  document.getElementById('mName').value = '';
+  document.getElementById('mGender').value = '남';
+  document.getElementById('mBirthYear').value = '';
+  document.getElementById('mGrade').value = 'C';
+  document.getElementById('mNote').value = '';
+  document.getElementById('mJoinDate').value = '';
+  document.getElementById('mJoinDuration').value = '';
+  document.getElementById('mFederationRegistered').checked = false;
+  document.getElementById('mCityGrade').value = '';
+  document.getElementById('mChungnamGrade').value = '';
+  document.getElementById('mNationalGrade').value = '';
+  document.getElementById('mPhone').value = '';
+  document.getElementById('mAddress').value = '';
+  document.getElementById('mBirthDate').value = '';
+  document.getElementById('mMembershipStatus').value = '정회원';
+  document.getElementById('mAdminNote').value = '';
+  document.getElementById('mVehicleNumber').value = '';
+  document.getElementById('saveMemberBtn').textContent = '+ 회원 추가';
+  document.getElementById('cancelEditWrap').style.display = 'none';
+}
+
+function deleteMember(id) {
+  const m = state.members.find(x => x.id === id);
+  if (!m) return;
+  if (!confirm(`'${m.name}' 회원을 기준정보에서 삭제할까요?`)) return;
+  const attendedIdsBefore = JSON.stringify(state.attendedIds);
+  state.members = state.members.filter(x => x.id !== id);
+  state.attendedIds = state.attendedIds.filter(aid => aid !== id);
+  saveState(attendedIdsBefore === JSON.stringify(state.attendedIds)
+    ? ['members']
+    : ['members', 'attendance']);
+  renderMembersTable();
+  renderAttendance();
+}
+
+// 엑셀 백업 (내보내기)
+function exportMembersExcel() {
+  const sorted = sortByKoreanName(state.members || []);
+  const headers = [
+    '이름', '성별', '출생연도', '연령대(자동)', '급수', '보정점수', '비고',
+    '가입일자', '가입기간(자동)', '연합회원 등록 여부', '시급수', '충남급수', '전국급수',
+    '연락처', '주소', '생년월일', '가입현황', '관리자 비고', '차량번호'
+  ];
+  const rows = sorted.map(m => ({
+    '이름': m.name,
+    '성별': m.gender,
+    '출생연도': m.birthYear || '',
+    '연령대(자동)': getPersonAgeGroup(m),
+    '급수': m.grade,
+    '보정점수': calcScore(m),
+    '비고': m.note || '',
+    '가입일자': normalizeMemberDate(m.joinDate),
+    '가입기간(자동)': calculateMembershipDuration(m.joinDate),
+    '연합회원 등록 여부': isFederationRegistered(m.federationRegistered) ? '예' : '아니오',
+    '시급수': m.cityGrade || '',
+    '충남급수': m.chungnamGrade || '',
+    '전국급수': m.nationalGrade || '',
+    '연락처': m.phone || '',
+    '주소': m.address || '',
+    '생년월일': normalizeMemberDate(m.birthDate),
+    '가입현황': m.membershipStatus || '',
+    '관리자 비고': m.adminNote || '',
+    '차량번호': m.vehicleNumber || ''
+  }));
+  const today = new Date().toISOString().slice(0, 10);
+  if (typeof XLSX === 'undefined') {
+    const csv = [headers.join(','), ...rows.map(r => headers.map(h => `"${String(r[h] ?? '').replace(/"/g, '""')}"`).join(','))].join('\n');
+    const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `배드민턴_회원기준정보_백업_${today}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 500);
+    return;
+  }
+  const sheetData = rows.length > 0 ? rows : [Object.fromEntries(headers.map(h => [h, '']))];
+  const ws = XLSX.utils.json_to_sheet(sheetData, { header: headers });
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, '회원명단');
+  XLSX.writeFile(wb, `배드민턴_회원기준정보_백업_${today}.xlsx`);
+}
+
+// 엑셀 불러오기
+function handleExcelImport(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      const data = new Uint8Array(e.target.result);
+      const workbook = XLSX.read(data, { type: 'array' });
+      const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+      const json = XLSX.utils.sheet_to_json(firstSheet);
+
+      if (!json || json.length === 0) {
+        alert('엑셀 파일에 데이터가 없습니다.');
+        return;
+      }
+
+      const imported = [];
+      json.forEach((row, idx) => {
+        const name = String(row['이름'] || '').trim();
+        if (!name) return;
+        const gender = String(row['성별'] || '남').trim().startsWith('여') ? '여' : '남';
+        const rawJoinDate = row['가입일자'] ?? row['가입일'] ?? row.joinDate ?? '';
+        const rawBirthDate = row['생년월일'] ?? row.birthDate ?? '';
+        const joinDate = normalizeMemberDate(rawJoinDate);
+        const birthDate = normalizeMemberDate(rawBirthDate);
+        if ((String(rawJoinDate).trim() && !joinDate) || (String(rawBirthDate).trim() && !birthDate)) {
+          throw new Error(`${idx + 2}행의 가입일자 또는 생년월일이 올바른 날짜 형식이 아닙니다.`);
+        }
+        const rawBirth = row['출생연도'] ?? row['연생'] ?? row['생년월일'] ?? row.birthDate ?? '';
+        const birthYear = birthDate ? normalizeBirthYear(birthDate) : normalizeBirthYear(rawBirth);
+        let age = String(row['연령대'] || row['연령대(자동)'] || '40대').trim();
+        if (birthYear) {
+          age = getPersonAgeGroup({ birthYear });
+        } else if (!age.endsWith('대') && !isNaN(parseInt(age, 10))) {
+          age = parseInt(age, 10) + '대';
+        }
+        const grade = String(row['급수'] || 'C').trim().toUpperCase();
+        const note = String(row['비고'] || '').trim();
+        const federationRegistered = isFederationRegistered(
+          row['연합회원 등록 여부'] ?? row['연합회원 등록여부'] ?? row['연합회원등록 여부'] ?? row.federationRegistered
+        );
+        imported.push({
+          id: 'imp_' + Date.now() + '_' + idx,
+          name,
+          gender,
+          birthYear,
+          age,
+          grade: ['A','B','C','D','E'].includes(grade) ? grade : 'C',
+          note,
+          joinDate,
+          federationRegistered,
+          cityGrade: String(row['시급수'] ?? row['시급'] ?? row.cityGrade ?? '').trim(),
+          chungnamGrade: String(row['충남급수'] ?? row['충남 급수'] ?? row.chungnamGrade ?? '').trim(),
+          nationalGrade: String(row['전국급수'] ?? row['전국 급수'] ?? row.nationalGrade ?? '').trim(),
+          phone: String(row['연락처'] ?? row['휴대폰'] ?? row['전화번호'] ?? row.phone ?? '').trim(),
+          address: String(row['주소'] ?? row.address ?? '').trim(),
+          birthDate,
+          membershipStatus: String(row['가입현황'] ?? row.membershipStatus ?? '').trim(),
+          adminNote: String(row['관리자 비고'] ?? row['관리자 메모'] ?? row.adminNote ?? '').trim(),
+          vehicleNumber: String(row['차량번호'] ?? row['차량 번호'] ?? row.vehicleNumber ?? '').trim()
+        });
+      });
+
+      if (imported.length === 0) {
+        alert('올바른 형식의 회원 데이터를 찾지 못했습니다. (열 이름: 이름, 성별 등 회원 정보 헤더를 확인해주세요.)');
+        return;
+      }
+
+      if (confirm(`총 ${imported.length}명의 회원 정보를 불러왔습니다.\n기존 명단을 덮어쓸까요? (취소를 누르면 기존 명단 뒤에 추가됩니다)`)) {
+        state.members = imported;
+        state.attendedIds = [];
+      } else {
+        state.members = [...state.members, ...imported];
+      }
+      saveState(['members', 'attendance']);
+      renderMembersTable();
+      renderAttendance();
+      alert('회원 기준정보 불러오기가 완료되었습니다!');
+    } catch (err) {
+      alert('엑셀 파일을 읽는 중 오류가 발생했습니다: ' + err.message);
+    } finally {
+      event.target.value = '';
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+
+function getScoreKey(courtId, roundNum) {
+  return `c${courtId}_r${roundNum}`;
+}
+
+function updateCourtStandingsOnly(courtId) {
+  const data = state.generatedBracket;
+  if (!data || !data.courts) return;
+  const cItem = data.courts.find(x => x.court.id === courtId);
+  if (!cItem) return;
+  const tbody = document.getElementById(`standingsBody_c${courtId}`);
+  if (!tbody) return;
+  const standings = computeCourtStandings(cItem);
+  tbody.innerHTML = standings.map((st, idx) => {
+    const a1 = st.team && st.team.p1 ? getPersonExactAge(st.team.p1) : 40;
+    const a2 = st.team && st.team.p2 ? getPersonExactAge(st.team.p2) : 40;
+    const ageSumText = `${a1}+${a2}=${a1 + a2}`;
+    return `
+    <tr class="${idx === 0 && st.played > 0 ? 'rank-1' : ''}">
+      <td><strong>${idx + 1}위</strong></td>
+      <td style="text-align:left;"><strong>${st.team.teamNo}팀</strong> (${st.team.p1.name} · ${st.team.p2.name})</td>
+      <td><strong>${st.points}점</strong></td>
+      <td><strong>${st.wins}승</strong> (${st.losses}패${st.draws ? ` ${st.draws}무` : ''})</td>
+      <td>${st.diff >= 0 ? '+' + st.diff : st.diff}</td>
+      <td>${st.scored}점</td>
+      <td>${ageSumText}</td>
+      <td>${st.team.teamNo}팀</td>
+    </tr>
+  `;
+  }).join('');
+}
+
+function updateMatchBadgeOnly(courtId, roundNum) {
+  const data = state.generatedBracket;
+  if (!data || !data.courts) return;
+  const cItem = data.courts.find(x => x.court.id === courtId);
+  if (!cItem) return;
+  const r = cItem.rounds.find(x => x.round === roundNum);
+  if (!r) return;
+  const badgeCell = document.getElementById(`winBadge_c${courtId}_r${roundNum}`);
+  if (!badgeCell) return;
+  const sc = (state.matchScores && state.matchScores[getScoreKey(courtId, roundNum)]) || { a: '', b: '' };
+  let badgeHtml = `<span class="win-pill win-none">미입력</span>`;
+  if (sc.a !== '' && sc.b !== '') {
+    const na = Number(sc.a), nb = Number(sc.b);
+    if (na > nb) badgeHtml = `<span class="win-pill win-a">${r.teamA.teamNo}팀 승</span>`;
+    else if (nb > na) badgeHtml = `<span class="win-pill win-b">${r.teamB.teamNo}팀 승</span>`;
+    else badgeHtml = `<span class="win-pill win-draw">무승부</span>`;
+  }
+  badgeCell.innerHTML = badgeHtml;
+}
+
+function getMaxScoreLimit() {
+  const val = parseInt(state.maxScore, 10);
+  if (isNaN(val)) return 25;
+  return Math.max(15, Math.min(35, val));
+}
+
+function initMaxScoreControls() {
+  const sel = document.getElementById('maxScoreSelect');
+  const badge = document.getElementById('maxScoreBadge');
+  const currentMax = getMaxScoreLimit();
+  if (sel) {
+    if (sel.options.length === 0) {
+      for (let s = 15; s <= 35; s++) {
+        const opt = document.createElement('option');
+        opt.value = String(s);
+        opt.textContent = `${s}점`;
+        sel.appendChild(opt);
+      }
+    }
+    sel.value = String(currentMax);
+  }
+  if (badge) {
+    badge.textContent = `현재 ${currentMax}점 상한`;
+  }
+}
+
+function saveMaxScoreSetting() {
+  const sel = document.getElementById('maxScoreSelect');
+  const nextMax = sel ? Math.max(15, Math.min(35, parseInt(sel.value, 10) || 25)) : 25;
+  state.maxScore = nextMax;
+
+  // 기존에 저장된 점수 중 새 최대 점수를 초과하는 값이 있으면 최대 점수로 조정
+  let adjustedCount = 0;
+  if (state.matchScores && typeof state.matchScores === 'object') {
+    Object.keys(state.matchScores).forEach(k => {
+      const sc = state.matchScores[k];
+      if (!sc) return;
+      if (sc.a !== '' && sc.a !== undefined && Number(sc.a) > nextMax) {
+        sc.a = nextMax;
+        adjustedCount++;
+      }
+      if (sc.b !== '' && sc.b !== undefined && Number(sc.b) > nextMax) {
+        sc.b = nextMax;
+        adjustedCount++;
+      }
+    });
+  }
+
+  saveState(['scores']);
+  initMaxScoreControls();
+  renderScoresTab();
+  alert(`최대 점수가 ${nextMax}점으로 저장되었습니다.` + (adjustedCount > 0 ? `\n(${nextMax}점을 초과하던 기존 입력 점수 ${adjustedCount}건이 ${nextMax}점으로 자동 조정되었습니다.)` : ''));
+}
+
+function updateMatchScore(courtId, roundNum, side, rawVal, fromBlur = false) {
+  if (!state.matchScores) state.matchScores = {};
+  const maxAllowed = getMaxScoreLimit();
+  const key = getScoreKey(courtId, roundNum);
+  const cur = state.matchScores[key] || { a: '', b: '' };
+  let cleaned = '';
+  if (rawVal !== '') {
+    const parsed = parseInt(rawVal, 10);
+    const num = isNaN(parsed) ? 0 : parsed;
+    cleaned = Math.max(0, Math.min(maxAllowed, num));
+  }
+  cur[side] = cleaned;
+  state.matchScores[key] = cur;
+
+  const inputEl = document.getElementById(`scoreInput_c${courtId}_r${roundNum}_${side}`);
+  if (inputEl && cleaned !== '' && inputEl.value !== String(cleaned)) {
+    inputEl.value = String(cleaned);
+  }
+
+  saveState(['scores']);
+  updateMatchBadgeOnly(courtId, roundNum);
+  updateCourtStandingsOnly(courtId);
+  if (fromBlur && cleaned !== '') {
+    if (inputEl) inputEl.value = String(cleaned);
+  }
+}
+
+function clearAllScores() {
+  if (!confirm('입력된 모든 경기 점수를 지울까요?')) return;
+  state.matchScores = {};
+  saveState(['scores']);
+  renderScoresTab();
+}
+
+function printScoresSheet() {
+  renderScoresTab();
+  document.body.classList.add('printing-scores');
+  window.print();
+  setTimeout(() => {
+    document.body.classList.remove('printing-scores');
+  }, 300);
+}
+
+function copyScoresText() {
+  const data = state.generatedBracket;
+  if (!data || !data.courts) return alert('먼저 대진표를 생성해주세요.');
+  const lines = [
+    '🏸 [배드민턴 게임 결과]',
+    `📅 ${data.date || data.createdAt}`,
+    `🎯 최대 점수: ${getMaxScoreLimit()}점`,
+    '',
+    '※ 순위는 승점(승 3·무 1·패 0) → 승수 → 득실차 → 총득점 → 팀 나이 합계 → 팀 번호 순입니다.',
+    '※ 점수가 입력되지 않은 경기는 순위 계산에서 제외됩니다.',
+    ''
+  ];
+
+  data.courts.forEach(cItem => {
+    const c = cItem.court;
+    lines.push(`🏟️ ${c.id}번 코트 · ${c.type} · 레벨 ${c.level}`);
+    lines.push('【경기 결과】');
+    cItem.rounds.forEach(r => {
+      const sc = (state.matchScores && state.matchScores[getScoreKey(c.id, r.round)]) || { a: '', b: '' };
+      const hasScoreA = sc.a !== '' && sc.a !== null && sc.a !== undefined;
+      const hasScoreB = sc.b !== '' && sc.b !== null && sc.b !== undefined;
+      const scoreA = hasScoreA ? sc.a : '—';
+      const scoreB = hasScoreB ? sc.b : '—';
+      let resultLabel = '점수 미입력';
+      if (hasScoreA && hasScoreB) {
+        const numericA = Number(sc.a);
+        const numericB = Number(sc.b);
+        resultLabel = numericA > numericB
+          ? `${r.teamA.teamNo}팀 승`
+          : numericB > numericA
+            ? `${r.teamB.teamNo}팀 승`
+            : '무승부';
+      } else if (hasScoreA || hasScoreB) {
+        resultLabel = '점수 입력 중';
+      }
+      lines.push(
+        `${r.round}경기 | ${r.teamA.teamNo}팀 ${r.teamA.p1.name}·${r.teamA.p2.name} ${scoreA} : ${scoreB} ${r.teamB.teamNo}팀 ${r.teamB.p1.name}·${r.teamB.p2.name} | ${resultLabel}`
+      );
+    });
+
+    const standings = computeCourtStandings(cItem);
+    lines.push('【현재 순위】');
+    standings.forEach((st, idx) => {
+      const medal = ['🥇', '🥈', '🥉'][idx] || '🏅';
+      const diff = st.diff >= 0 ? `+${st.diff}` : String(st.diff);
+      lines.push(
+        `${medal} ${idx + 1}위 ${st.team.teamNo}팀 ${st.team.p1.name}·${st.team.p2.name} | ${st.played}경기 ${st.wins}승 ${st.draws}무 ${st.losses}패 | 승점 ${st.points} | 득실 ${diff}`
+      );
+    });
+    lines.push('');
+  });
+  copyTextWithFallback(lines.join('\n'), '카톡 공유용 게임 결과가 복사되었습니다!');
+}
+
+function computeCourtStandings(cItem) {
+  const map = new Map();
+  cItem.teams.forEach(t => {
+    map.set(t.teamNo, {
+      team: t,
+      played: 0,
+      wins: 0,
+      losses: 0,
+      draws: 0,
+      points: 0,
+      scored: 0,
+      conceded: 0,
+      diff: 0
+    });
+  });
+
+  cItem.rounds.forEach(r => {
+    const sc = (state.matchScores && state.matchScores[getScoreKey(cItem.court.id, r.round)]) || { a: '', b: '' };
+    if (sc.a === '' || sc.b === '') return;
+    const scoreA = Number(sc.a);
+    const scoreB = Number(sc.b);
+    const stA = map.get(r.teamA.teamNo);
+    const stB = map.get(r.teamB.teamNo);
+    if (!stA || !stB) return;
+
+    stA.played += 1;
+    stB.played += 1;
+    stA.scored += scoreA;
+    stA.conceded += scoreB;
+    stB.scored += scoreB;
+    stB.conceded += scoreA;
+    stA.diff = stA.scored - stA.conceded;
+    stB.diff = stB.scored - stB.conceded;
+
+    if (scoreA > scoreB) {
+      stA.wins += 1;
+      stA.points += 3;
+      stB.losses += 1;
+    } else if (scoreB > scoreA) {
+      stB.wins += 1;
+      stB.points += 3;
+      stA.losses += 1;
+    } else {
+      stA.draws += 1;
+      stB.draws += 1;
+      stA.points += 1;
+      stB.points += 1;
+    }
+  });
+
+  const getTeamAgeSum = (team) => {
+    const a1 = team && team.p1 ? getPersonExactAge(team.p1) : 40;
+    const a2 = team && team.p2 ? getPersonExactAge(team.p2) : 40;
+    return a1 + a2;
+  };
+
+  return Array.from(map.values()).sort((x, y) => {
+    if (y.points !== x.points) return y.points - x.points;
+    if (y.wins !== x.wins) return y.wins - x.wins;
+    if (y.diff !== x.diff) return y.diff - x.diff;
+    if (y.scored !== x.scored) return y.scored - x.scored;
+    const ageSumX = getTeamAgeSum(x.team);
+    const ageSumY = getTeamAgeSum(y.team);
+    if (ageSumY !== ageSumX) return ageSumY - ageSumX;
+    return x.team.teamNo - y.team.teamNo;
+  });
+}
+
+function renderScoresTab() {
+  initMaxScoreControls();
+  const maxAllowed = getMaxScoreLimit();
+  const out = document.getElementById('scoresOutput');
+  if (!out) return;
+  const data = state.generatedBracket;
+  if (!data || !data.courts) {
+    out.innerHTML = `<div class="card" style="text-align:center; padding:40px; color:var(--muted);">먼저 <strong>[1. 출석 및 대진 설정]</strong>에서 대진표를 생성하면, 코트별 팀과 경기가 자동으로 이곳에 반영됩니다.</div>`;
+    return;
+  }
+
+  let html = '';
+  data.courts.forEach(cItem => {
+    const c = cItem.court;
+    const standings = computeCourtStandings(cItem);
+    const rowsHtml = cItem.rounds.map(r => {
+      const sc = (state.matchScores && state.matchScores[getScoreKey(c.id, r.round)]) || { a: '', b: '' };
+      let badgeHtml = `<span class="win-pill win-none">미입력</span>`;
+      if (sc.a !== '' && sc.b !== '') {
+        const na = Number(sc.a), nb = Number(sc.b);
+        if (na > nb) badgeHtml = `<span class="win-pill win-a">${r.teamA.teamNo}팀 승</span>`;
+        else if (nb > na) badgeHtml = `<span class="win-pill win-b">${r.teamB.teamNo}팀 승</span>`;
+        else badgeHtml = `<span class="win-pill win-draw">무승부</span>`;
+      }
+      return `
+        <tr>
+          <td><strong>${r.round}게임</strong></td>
+          <td style="text-align:left;"><strong>${r.teamA.teamNo}팀</strong> · ${r.teamA.p1.name} · ${r.teamA.p2.name}</td>
+          <td>
+            <input type="number" id="scoreInput_c${c.id}_r${r.round}_a" min="0" max="${maxAllowed}" class="score-input" value="${sc.a === '' ? '' : Math.min(maxAllowed, Math.max(0, Number(sc.a)))}"
+              oninput="updateMatchScore(${c.id}, ${r.round}, 'a', this.value, false)"
+              onblur="updateMatchScore(${c.id}, ${r.round}, 'a', this.value, true)" />
+          </td>
+          <td style="font-weight:800; color:#64748b;">:</td>
+          <td>
+            <input type="number" id="scoreInput_c${c.id}_r${r.round}_b" min="0" max="${maxAllowed}" class="score-input" value="${sc.b === '' ? '' : Math.min(maxAllowed, Math.max(0, Number(sc.b)))}"
+              oninput="updateMatchScore(${c.id}, ${r.round}, 'b', this.value, false)"
+              onblur="updateMatchScore(${c.id}, ${r.round}, 'b', this.value, true)" />
+          </td>
+          <td style="text-align:left;"><strong>${r.teamB.teamNo}팀</strong> · ${r.teamB.p1.name} · ${r.teamB.p2.name}</td>
+          <td id="winBadge_c${c.id}_r${r.round}">${badgeHtml}</td>
+        </tr>
+      `;
+    }).join('');
+
+    const standRows = standings.map((st, idx) => {
+      const a1 = st.team && st.team.p1 ? getPersonExactAge(st.team.p1) : 40;
+      const a2 = st.team && st.team.p2 ? getPersonExactAge(st.team.p2) : 40;
+      const ageSumText = `${a1}+${a2}=${a1 + a2}`;
+      return `
+      <tr class="${idx === 0 && st.played > 0 ? 'rank-1' : ''}">
+        <td><strong>${idx + 1}위</strong></td>
+        <td style="text-align:left;"><strong>${st.team.teamNo}팀</strong> (${st.team.p1.name} · ${st.team.p2.name})</td>
+        <td><strong>${st.points}점</strong></td>
+        <td><strong>${st.wins}승</strong> (${st.losses}패${st.draws ? ` ${st.draws}무` : ''})</td>
+        <td>${st.diff >= 0 ? '+' + st.diff : st.diff}</td>
+        <td>${st.scored}점</td>
+        <td>${ageSumText}</td>
+        <td>${st.team.teamNo}팀</td>
+      </tr>
+    `;
+    }).join('');
+
+    html += `
+      <div class="score-court-card">
+        <div class="score-court-header">
+          <div>
+            <strong style="font-size:1.08rem;">🏟️ ${c.id}코트</strong>
+            <span style="margin-left:10px; background:#2563eb; padding:3px 9px; border-radius:6px; font-size:0.82rem;">${c.type}</span>
+            <span style="margin-left:6px; background:#475569; padding:3px 9px; border-radius:6px; font-size:0.82rem;">레벨 ${c.level}</span>
+          </div>
+          <div style="font-size:0.85rem; color:#e2e8f0;">${cItem.teams.length}팀 · ${cItem.rounds.length}게임</div>
+        </div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:78px;">게임</th>
+                <th>팀 A</th>
+                <th style="width:116px;">점수 A</th>
+                <th style="width:28px;"></th>
+                <th style="width:116px;">점수 B</th>
+                <th>팀 B</th>
+                <th style="width:105px;">승패</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rowsHtml || `<tr><td colspan="7">생성된 경기가 없습니다.</td></tr>`}
+            </tbody>
+          </table>
+        </div>
+        <div class="standings-box">
+          <div class="standings-title">🏅 ${c.id}코트 실시간 순위 집계</div>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:68px;">순위</th>
+                  <th>팀 (선수)</th>
+                  <th style="width:76px;">① 승점</th>
+                  <th style="width:105px;">② 승(패/무)</th>
+                  <th style="width:84px;">③ 득실차</th>
+                  <th style="width:84px;">④ 총득점</th>
+                  <th style="width:112px;">⑤ 나이 합계</th>
+                  <th style="width:76px;">⑥ 팀번호</th>
+                </tr>
+              </thead>
+              <tbody id="standingsBody_c${c.id}">
+                ${standRows}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    `;
+  });
+
+  out.innerHTML = html;
+}
+
+
+function exportHtmlFile() {
+  try {
+    const docEl = document.documentElement.cloneNode(true);
+    // Ensure interactive/current values or clean HTML source is exported
+    const htmlContent = '<!DOCTYPE html>\n' + docEl.outerHTML;
+    const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    const today = new Date().toISOString().slice(0, 10);
+    a.href = url;
+    a.download = `배드민턴_대진표_프로그램_${today}.html`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 500);
+  } catch (err) {
+    alert('HTML 파일 다운로드 중 오류가 발생했습니다: ' + err.message);
+  }
+}
+
+function exportFullStateJson() {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const today = new Date().toISOString().slice(0, 10);
+  a.href = url;
+  a.download = `배드민턴_전체백업_${today}.json`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 500);
+}
+
+function exportScoresExcel() {
+  const data = state.generatedBracket;
+  if (!data || !data.courts) {
+    alert('먼저 [1. 출석 및 대진 설정]에서 대진표를 생성해주세요.');
+    return;
+  }
+  const rows = [];
+  data.courts.forEach(cItem => {
+    const c = cItem.court;
+    cItem.rounds.forEach(r => {
+      const sc = (state.matchScores && state.matchScores[getScoreKey(c.id, r.round)]) || { a: '', b: '' };
+      const dateStr = (data.date) || (data.createdAt ? String(data.createdAt).slice(0, 12).trim() : new Date().toISOString().slice(0, 10));
+      rows.push({
+        '날짜': dateStr,
+        '코트': c.id + '코트',
+        '경기유형': c.type,
+        '레벨': c.level,
+        '게임': r.round + '게임',
+        '팀A': `${r.teamA.teamNo}팀 (${r.teamA.p1.name}·${r.teamA.p2.name})`,
+        '점수A': sc.a === '' ? '' : Number(sc.a),
+        '점수B': sc.b === '' ? '' : Number(sc.b),
+        '팀B': `${r.teamB.teamNo}팀 (${r.teamB.p1.name}·${r.teamB.p2.name})`
+      });
+    });
+  });
+  const today = new Date().toISOString().slice(0, 10);
+  if (typeof XLSX !== 'undefined') {
+    const ws = XLSX.utils.json_to_sheet(rows);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, '게임결과');
+    XLSX.writeFile(wb, `배드민턴_게임결과_${today}.xlsx`);
+  } else {
+    const headers = Object.keys(rows[0] || { 코트: '', 게임: '', 팀A: '', 점수A: '', 점수B: '', 팀B: '' });
+    const csv = [headers.join(','), ...rows.map(r => headers.map(h => `"${String(r[h] ?? '').replace(/"/g, '""')}"`).join(','))].join('\n');
+    const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `배드민턴_게임결과_${today}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 500);
+  }
+}
+
+// 초기 설정은 스크립트 하단에서 실행
+
+// --- 구글 스프레드시트 연동 & 서버 관리자 인증 ---
+const ADMIN_SESSION_KEY = 'badminton_admin_unlocked_v1';
+const ADMIN_AUTH_TOKEN_KEY = 'badminton_admin_auth_token_v1';
+const ADMIN_AUTH_EXPIRES_KEY = 'badminton_admin_auth_expires_v1';
+const EMBEDDED_SCRIPT_URL = state.cloudConfig && state.cloudConfig.scriptUrl ? String(state.cloudConfig.scriptUrl).trim() : '';
+
+function getGoogleScriptUrl() {
+  return ((state.cloudConfig && state.cloudConfig.scriptUrl) || EMBEDDED_SCRIPT_URL || '').trim();
+}
+
+const APPS_SCRIPT_CODE = String.raw`const APP_DATA_SECTIONS = {
+  members: { sheet: '앱데이터_회원', fields: ['members'] },
+  attendance: { sheet: '앱데이터_출석', fields: ['attendedIds', 'virtualGuests'] },
+  courtSettings: { sheet: '앱데이터_코트설정', fields: ['courtCount', 'roundCount', 'courts'] },
+  bracket: { sheet: '앱데이터_대진표', fields: ['generatedBracket'] },
+  scores: { sheet: '앱데이터_점수', fields: ['maxScore', 'matchScores'] },
+  settings: { sheet: '앱데이터_연동설정', fields: ['cloudConfig'] }
+};
+const APP_DATA_SECTION_NAMES = Object.keys(APP_DATA_SECTIONS);
+const ADMIN_AUTH_SHEET_NAME = '앱데이터_인증';
+const INITIAL_ADMIN_PIN_PREFIX = '';
+const ADMIN_AUTH_TOKEN_TTL_SECONDS = 21600;
+
+function doGet(e) { return handleRequest(e); }
+function doPost(e) { return handleRequest(e); }
+
+function handleRequest(e) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const legacySheet = getOrCreateSheet(ss, '앱데이터');
+  const action = (e && e.parameter && e.parameter.action) || '';
+  if (action === 'load') {
+    const lock = LockService.getScriptLock();
+    lock.waitLock(15000);
+    try {
+      const payload = loadFullPayload(ss, legacySheet);
+      return jsonResponse({ ok: true, payload: Object.keys(payload).length ? payload : null });
+    } finally {
+      lock.releaseLock();
+    }
+  }
+
+  let body = {};
+  if (e && e.postData && e.postData.contents) body = JSON.parse(e.postData.contents);
+  if (body.action === 'authenticate') {
+    const lock = LockService.getScriptLock();
+    lock.waitLock(15000);
+    try {
+      return jsonResponse(authenticateAdmin(ss, body.pin));
+    } finally {
+      lock.releaseLock();
+    }
+  }
+  if (body.action !== 'save' && body.action !== 'patch') {
+    return jsonResponse({ ok: false, message: '알 수 없는 요청입니다.' });
+  }
+  if (!isValidAdminToken(body.authToken)) {
+    return jsonResponse({
+      ok: false,
+      code: 'AUTH_REQUIRED',
+      message: '관리자 인증이 만료되었습니다. 다시 로그인해주세요.'
+    });
+  }
+  if (!body.payload || typeof body.payload !== 'object' || Array.isArray(body.payload)) {
+    throw new Error('저장 데이터 형식이 올바르지 않습니다.');
+  }
+
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    const isSplit = legacySheet.getRange('D1').getValue() === 'split-v1';
+    const previousPayload = loadFullPayload(ss, legacySheet);
+    const sections = body.action === 'save'
+      ? findChangedSections(previousPayload, body.payload)
+      : normalizeSections(body.sections);
+    const nextPayload = body.action === 'save'
+      ? body.payload
+      : mergeSectionPatch(previousPayload, body.payload, sections);
+    const sectionsToWrite = isSplit ? sections : APP_DATA_SECTION_NAMES;
+    sectionsToWrite.forEach(section => writeSectionPayload(ss, section, nextPayload));
+    if (!isSplit) writeStoredPayload(legacySheet, '');
+    legacySheet.getRange('A2').setValue('마지막 저장: ' + new Date().toLocaleString('ko-KR'));
+    legacySheet.getRange('D1').setValue('split-v1');
+
+    const sectionsToSync = isSplit ? sections : APP_DATA_SECTION_NAMES;
+    syncHumanReadableSheets(ss, nextPayload, sectionsToSync, previousPayload);
+    return jsonResponse({ ok: true, savedAt: new Date().toISOString(), sections: sectionsToSync });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function authenticateAdmin(ss, pin) {
+  const sheet = getOrCreateAdminAuthSheet(ss);
+  const prefix = String(sheet.getRange('B2').getValue() || '').trim();
+  if (!prefix) {
+    return { ok: false, message: '앱데이터_인증 시트의 B2에 관리자 비밀번호 앞글자를 설정해주세요.' };
+  }
+  const today = Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyyMMdd');
+  if (String(pin || '') !== prefix + today) {
+    return { ok: false, message: '비밀번호가 일치하지 않습니다.' };
+  }
+
+  const token = Utilities.getUuid() + Utilities.getUuid();
+  CacheService.getScriptCache().put('admin-auth-' + token, 'valid', ADMIN_AUTH_TOKEN_TTL_SECONDS);
+  return {
+    ok: true,
+    token: token,
+    expiresAt: Date.now() + ADMIN_AUTH_TOKEN_TTL_SECONDS * 1000
+  };
+}
+
+function getOrCreateAdminAuthSheet(ss) {
+  let sheet = ss.getSheetByName(ADMIN_AUTH_SHEET_NAME);
+  if (!sheet) sheet = ss.insertSheet(ADMIN_AUTH_SHEET_NAME);
+  if (sheet.getLastRow() === 0) {
+    sheet.getRange('A1:B3').setValues([
+      ['설정', '값'],
+      ['관리자 비밀번호 앞글자', INITIAL_ADMIN_PIN_PREFIX],
+      ['사용 안내', '앞글자 뒤에 오늘 날짜(YYYYMMDD)를 붙여 로그인합니다.']
+    ]);
+  } else if (sheet.getRange('A2').getValue() !== '관리자 비밀번호 앞글자') {
+    throw new Error('앱데이터_인증 시트 형식이 올바르지 않습니다.');
+  }
+  return sheet;
+}
+
+function isValidAdminToken(token) {
+  if (!token || typeof token !== 'string') return false;
+  return CacheService.getScriptCache().get('admin-auth-' + token) === 'valid';
+}
+
+function normalizeSections(sections) {
+  if (!Array.isArray(sections) || sections.length === 0) throw new Error('부분 저장 영역이 지정되지 않았습니다.');
+  const result = [...new Set(sections)];
+  result.forEach(section => {
+    if (!APP_DATA_SECTIONS[section]) throw new Error('알 수 없는 부분 저장 영역입니다: ' + section);
+  });
+  return result;
+}
+
+function mergeSectionPatch(current, patch, sections) {
+  const merged = Object.assign({}, current);
+  sections.forEach(section => {
+    APP_DATA_SECTIONS[section].fields.forEach(field => {
+      if (Object.prototype.hasOwnProperty.call(patch, field)) merged[field] = patch[field];
+    });
+  });
+  return merged;
+}
+
+function findChangedSections(previousPayload, nextPayload) {
+  return APP_DATA_SECTION_NAMES.filter(section =>
+    stableJson(sectionPayload(previousPayload, section)) !== stableJson(sectionPayload(nextPayload, section))
+  );
+}
+
+function sectionPayload(payload, section) {
+  const result = APP_DATA_SECTIONS[section].fields.reduce((output, field) => {
+    if (Object.prototype.hasOwnProperty.call(payload, field)) output[field] = payload[field];
+    return output;
+  }, {});
+  return section === 'settings' ? sanitizeAppPayload(result) : result;
+}
+
+function stableJson(value) {
+  if (Array.isArray(value)) return '[' + value.map(stableJson).join(',') + ']';
+  if (value && typeof value === 'object') {
+    return '{' + Object.keys(value).sort()
+      .map(key => JSON.stringify(key) + ':' + stableJson(value[key]))
+      .join(',') + '}';
+  }
+  return JSON.stringify(value);
+}
+
+function loadFullPayload(ss, legacySheet) {
+  let payload;
+  if (legacySheet.getRange('D1').getValue() === 'split-v1') {
+    payload = APP_DATA_SECTION_NAMES.reduce((result, section) => Object.assign(result, readSectionPayload(ss, section)), {});
+  } else {
+    const raw = readStoredPayload(legacySheet);
+    if (!raw) return {};
+    payload = JSON.parse(raw);
+    if (!payload || typeof payload !== 'object' || Array.isArray(payload)) throw new Error('앱데이터 저장 형식이 올바르지 않습니다.');
+  }
+  return sanitizeAppPayload(payload);
+}
+
+function sanitizeAppPayload(payload) {
+  const sanitized = Object.assign({}, payload);
+  if (sanitized.cloudConfig && typeof sanitized.cloudConfig === 'object') {
+    sanitized.cloudConfig = Object.assign({}, sanitized.cloudConfig);
+    delete sanitized.cloudConfig.adminPin;
+    delete sanitized.cloudConfig.adminPinPrefix;
+  }
+  return sanitized;
+}
+
+function readSectionPayload(ss, section) {
+  const sheet = ss.getSheetByName(APP_DATA_SECTIONS[section].sheet);
+  if (!sheet) return {};
+  const raw = readStoredPayload(sheet);
+  if (!raw) return {};
+  const payload = JSON.parse(raw);
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+    throw new Error(APP_DATA_SECTIONS[section].sheet + ' 데이터 형식이 올바르지 않습니다.');
+  }
+  return payload;
+}
+
+function writeSectionPayload(ss, section, fullPayload) {
+  const config = APP_DATA_SECTIONS[section];
+  const sheet = getOrCreateSheet(ss, config.sheet);
+  writeStoredPayload(sheet, JSON.stringify(sectionPayload(fullPayload, section)));
+}
+
+function readStoredPayload(sheet) {
+  const metadata = sheet.getRange('B1:C1').getValues()[0];
+  if (metadata[0] !== 'chunked-v1') return sheet.getRange('A1').getValue();
+  const count = Number(metadata[1]);
+  if (!Number.isInteger(count) || count < 1) throw new Error('앱데이터 분할 저장 정보가 올바르지 않습니다.');
+  return sheet.getRange(4, 1, count, 1).getValues().map(row => String(row[0] || '')).join('');
+}
+
+function writeStoredPayload(sheet, raw) {
+  const metadata = sheet.getRange('B1:C1').getValues()[0];
+  const oldCount = metadata[0] === 'chunked-v1' ? Number(metadata[1]) || 0 : 0;
+  const chunkSize = 40000;
+  if (raw.length <= chunkSize) {
+    sheet.getRange('A1').setValue(raw);
+    sheet.getRange('B1:C1').clearContent();
+    if (oldCount > 0) sheet.getRange(4, 1, oldCount, 1).clearContent();
+    return;
+  }
+  const chunks = [];
+  for (let start = 0; start < raw.length;) {
+    let end = Math.min(start + chunkSize, raw.length);
+    const lastCode = raw.charCodeAt(end - 1);
+    if (end < raw.length && lastCode >= 0xD800 && lastCode <= 0xDBFF) end -= 1;
+    chunks.push(raw.slice(start, end));
+    start = end;
+  }
+  sheet.getRange(4, 1, chunks.length, 1).setValues(chunks.map(chunk => [chunk]));
+  sheet.getRange('B1:C1').setValues([['chunked-v1', chunks.length]]);
+  sheet.getRange('A1').clearContent();
+  if (oldCount > chunks.length) sheet.getRange(4 + chunks.length, 1, oldCount - chunks.length, 1).clearContent();
+}
+
+function getOrCreateSheet(ss, name) {
+  let sheet = ss.getSheetByName(name);
+  if (!sheet) sheet = ss.insertSheet(name);
+  return sheet;
+}
+
+function syncHumanReadableSheets(ss, payload, sections, previousPayload) {
+  if (sections.includes('members')) syncMemberSheet(ss, payload);
+  if (sections.includes('bracket')) {
+    syncBracketSheet(ss, payload);
+    replaceScoreRowsForBracket(ss, payload);
+  } else if (sections.includes('scores')) {
+    updateChangedScoreRows(ss, previousPayload, payload);
+  }
+}
+
+function syncMemberSheet(ss, payload) {
+  const sheet = getOrCreateSheet(ss, '회원명단');
+  const headers = ['이름', '성별', '출생연도', '연령대', '급수', '비고', '가입일자', '가입기간(자동)', '연합회원 등록 여부', '시급수', '충남급수', '전국급수', '연락처', '주소', '생년월일', '가입현황', '관리자 비고', '차량번호'];
+  const members = Array.isArray(payload.members) ? payload.members : [];
+  const rows = members.map(member => [
+    member.name || '', member.gender || '', member.birthYear || '', member.age || '', member.grade || '',
+    member.note || '', member.joinDate || '', calculateMembershipDuration(member.joinDate),
+    member.federationRegistered ? '예' : '아니오', member.cityGrade || '', member.chungnamGrade || '',
+    member.nationalGrade || '', member.phone || '', member.address || '', member.birthDate || '',
+    member.membershipStatus || '', member.adminNote || '', member.vehicleNumber || ''
+  ]);
+  sheet.clearContents();
+  const values = [headers, ...rows];
+  sheet.getRange(1, 1, values.length, headers.length).setValues(values);
+}
+
+function syncBracketSheet(ss, payload) {
+  const bracket = payload.generatedBracket;
+  if (!bracket) return;
+  const createdAt = bracket.createdAt || '';
+  const dateKey = toDateKey(bracket.date || createdAt);
+  if (!dateKey) return;
+  const headers = ['생성시각', '코트', '경기유형', '레벨', '게임', '팀A', '팀B', '휴식팀'];
+  const rows = [];
+  (Array.isArray(bracket.courts) ? bracket.courts : []).forEach(courtItem => {
+    const court = courtItem.court || {};
+    (Array.isArray(courtItem.rounds) ? courtItem.rounds : []).forEach(round => {
+      const teamA = round.teamA ? round.teamA.teamNo + '팀 (' + round.teamA.p1.name + '·' + round.teamA.p2.name + ')' : '';
+      const teamB = round.teamB ? round.teamB.teamNo + '팀 (' + round.teamB.p1.name + '·' + round.teamB.p2.name + ')' : '';
+      const resting = Array.isArray(round.resting)
+        ? round.resting.map(team => team.teamNo + '팀(' + team.p1.name + '·' + team.p2.name + ')').join(', ')
+        : '';
+      rows.push([createdAt, (court.id || '') + '코트', court.type || '', court.level || '', (round.round || '') + '게임', teamA, teamB, resting]);
+    });
+  });
+  replaceRowsByDate(getOrCreateSheet(ss, '대진표'), headers, dateKey, rows);
+}
+
+function replaceScoreRowsForBracket(ss, payload) {
+  const bracket = payload.generatedBracket;
+  if (!bracket) return;
+  const dateKey = toDateKey(bracket.date || bracket.createdAt);
+  if (!dateKey) return;
+  const headers = ['생성시각', '코트', '경기유형', '레벨', '게임', '팀A', '점수A', '점수B', '팀B', '승패'];
+  const scores = payload.matchScores || {};
+  const rows = [];
+  (Array.isArray(bracket.courts) ? bracket.courts : []).forEach(courtItem => {
+    const court = courtItem.court || {};
+    (Array.isArray(courtItem.rounds) ? courtItem.rounds : []).forEach(round => rows.push(buildScoreRow(bracket, court, round, scores)));
+  });
+  replaceRowsByDate(getOrCreateSheet(ss, '게임결과'), headers, dateKey, rows);
+}
+
+function updateChangedScoreRows(ss, previousPayload, payload) {
+  const oldScores = previousPayload.matchScores || {};
+  const newScores = payload.matchScores || {};
+  const changedKeys = [...new Set([...Object.keys(oldScores), ...Object.keys(newScores)])]
+    .filter(key => JSON.stringify(oldScores[key]) !== JSON.stringify(newScores[key]));
+  if (!changedKeys.length || !payload.generatedBracket) return;
+  const bracket = payload.generatedBracket;
+  const dateKey = toDateKey(bracket.date || bracket.createdAt);
+  if (!dateKey) return;
+  const sheet = getOrCreateSheet(ss, '게임결과');
+  const headers = ['생성시각', '코트', '경기유형', '레벨', '게임', '팀A', '점수A', '점수B', '팀B', '승패'];
+  ensureHeader(sheet, headers);
+  const lastRow = sheet.getLastRow();
+  const data = lastRow >= 2 ? sheet.getRange(2, 1, lastRow - 1, 5).getValues() : [];
+  const rowsToAppend = [];
+  changedKeys.forEach(key => {
+    const match = key.match(/^c(.+)_r(\d+)$/);
+    if (!match) return;
+    const courtId = String(match[1]);
+    const roundNo = Number(match[2]);
+    const courtItem = (bracket.courts || []).find(item => String(item.court && item.court.id) === courtId);
+    const round = courtItem && (courtItem.rounds || []).find(item => Number(item.round) === roundNo);
+    if (!courtItem || !round) return;
+    const row = buildScoreRow(bracket, courtItem.court || {}, round, newScores);
+    const matchingRows = [];
+    data.forEach((existing, index) => {
+      if (toDateKey(existing[0]) === dateKey && String(existing[1] || '') === row[1] && String(existing[4] || '') === row[4]) {
+        matchingRows.push(index + 2);
+      }
+    });
+    if (!matchingRows.length) {
+      rowsToAppend.push(row);
+      return;
+    }
+    matchingRows.forEach(rowIndex => {
+      sheet.getRange(rowIndex, 7, 1, 4).setValues([[row[6], row[7], row[8], row[9]]]);
+    });
+  });
+  if (rowsToAppend.length) sheet.getRange(sheet.getLastRow() + 1, 1, rowsToAppend.length, headers.length).setValues(rowsToAppend);
+}
+
+function buildScoreRow(bracket, court, round, scores) {
+  const key = 'c' + court.id + '_r' + round.round;
+  const score = scores[key] || { a: '', b: '' };
+  const teamA = round.teamA ? round.teamA.teamNo + '팀 (' + round.teamA.p1.name + '·' + round.teamA.p2.name + ')' : '';
+  const teamB = round.teamB ? round.teamB.teamNo + '팀 (' + round.teamB.p1.name + '·' + round.teamB.p2.name + ')' : '';
+  let result = '미입력';
+  if (score.a !== '' && score.b !== '') {
+    const scoreA = Number(score.a), scoreB = Number(score.b);
+    if (scoreA > scoreB) result = (round.teamA ? round.teamA.teamNo + '팀 승' : 'A승');
+    else if (scoreB > scoreA) result = (round.teamB ? round.teamB.teamNo + '팀 승' : 'B승');
+    else result = '무승부';
+  }
+  return [
+    bracket.createdAt || '', (court.id || '') + '코트', court.type || '', court.level || '',
+    (round.round || '') + '게임', teamA,
+    score.a === '' ? '' : Number(score.a), score.b === '' ? '' : Number(score.b),
+    teamB, result
+  ];
+}
+
+function replaceRowsByDate(sheet, headers, dateKey, newRows) {
+  const lastRow = sheet.getLastRow();
+  const lastColumn = Math.max(sheet.getLastColumn(), headers.length);
+  const preserved = [];
+  if (lastRow > 0) {
+    const existing = sheet.getRange(1, 1, lastRow, lastColumn).getValues();
+    const firstCell = String(existing[0][0] || '').trim();
+    const startIndex = firstCell === '생성시각' || firstCell === '날짜' ? 1 : 0;
+    const hasLegacyBracketDateColumn = firstCell === '날짜' && headers.length === 8;
+    for (let i = startIndex; i < existing.length; i++) {
+      const row = existing[i];
+      const hasValues = row.some(value => value !== '' && value !== null && value !== undefined);
+      if (hasValues && toDateKey(row[0]) !== dateKey) {
+        preserved.push(hasLegacyBracketDateColumn ? row.slice(1, headers.length + 1) : row.slice(0, headers.length));
+      }
+    }
+  }
+  sheet.clearContents();
+  const values = [headers, ...preserved, ...newRows];
+  sheet.getRange(1, 1, values.length, headers.length).setValues(values);
+}
+
+function ensureHeader(sheet, headers) {
+  if (sheet.getLastRow() === 0) sheet.appendRow(headers);
+}
+
+function calculateMembershipDuration(joinDate) {
+  const match = String(joinDate || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!match) return '';
+  const year = Number(match[1]), month = Number(match[2]), day = Number(match[3]);
+  const now = new Date();
+  let months = (now.getFullYear() - year) * 12 + now.getMonth() + 1 - month;
+  const anniversaryDay = Math.min(day, new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate());
+  if (now.getDate() < anniversaryDay) months -= 1;
+  if (months < 0) return '가입 예정';
+  const years = Math.floor(months / 12), remainingMonths = months % 12;
+  return years > 0 ? years + '년 ' + remainingMonths + '개월' : remainingMonths + '개월';
+}
+
+function toDateKey(value) {
+  if (!value) return '';
+  if (value instanceof Date) return Utilities.formatDate(value, 'Asia/Seoul', 'yyyy-MM-dd');
+  const date = new Date(value);
+  if (!isNaN(date.getTime())) return Utilities.formatDate(date, 'Asia/Seoul', 'yyyy-MM-dd');
+  const match = String(value).match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})/);
+  if (match) return match[1] + '-' + ('0' + match[2]).slice(-2) + '-' + ('0' + match[3]).slice(-2);
+  return '';
+}
+
+function jsonResponse(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+}`;
+
+if (!state.cloudConfig) {
+  state.cloudConfig = { scriptUrl: EMBEDDED_SCRIPT_URL };
+} else if (!state.cloudConfig.scriptUrl && EMBEDDED_SCRIPT_URL) {
+  state.cloudConfig.scriptUrl = EMBEDDED_SCRIPT_URL;
+}
+
+function isAdminUnlocked() {
+  const token = sessionStorage.getItem(ADMIN_AUTH_TOKEN_KEY);
+  const expiresAt = Number(sessionStorage.getItem(ADMIN_AUTH_EXPIRES_KEY));
+  const unlocked = sessionStorage.getItem(ADMIN_SESSION_KEY) === 'true' &&
+    !!token && Number.isFinite(expiresAt) && Date.now() < expiresAt;
+  if (!unlocked) clearAdminSession();
+  return unlocked;
+}
+
+function clearAdminSession() {
+  sessionStorage.removeItem(ADMIN_SESSION_KEY);
+  sessionStorage.removeItem(ADMIN_AUTH_TOKEN_KEY);
+  sessionStorage.removeItem(ADMIN_AUTH_EXPIRES_KEY);
+}
+
+function applyAdminRoleUI() {
+  const unlocked = isAdminUnlocked();
+  const badge = document.getElementById('roleStatusBadge');
+  const btn = document.getElementById('btnAdminToggle');
+
+  if (unlocked) {
+    document.body.classList.remove('viewer-readonly');
+    document.querySelectorAll('.admin-only-control').forEach(el => {
+      if (el.id === 'headerExportBar' || el.id === 'memberExportBar') {
+        el.style.display = 'flex';
+      } else if (el.tagName === 'DIV' && el.style.marginTop === '20px') {
+        el.style.display = 'block';
+      } else {
+        el.style.display = '';
+      }
+    });
+    if (badge) {
+      badge.className = 'cloud-status-pill cloud-status-admin';
+      badge.textContent = '🔓 관리자 모드 (수정·저장 가능)';
+    }
+    if (btn) {
+      btn.textContent = '🔒 관리자 잠금(읽기전용)';
+    }
+  } else {
+    document.body.classList.add('viewer-readonly');
+    inlineEditingMemberId = null;
+    if (badge) {
+      badge.className = 'cloud-status-pill cloud-status-viewer';
+      badge.textContent = '🔒 읽기 전용 모드 (일반 회원)';
+    }
+    if (btn) {
+      btn.textContent = '🔑 관리자 모드 진입';
+    }
+  }
+  renderMembersTable();
+  renderAttendance();
+
+  // 관리자 모드에서는 자동 동기화를 멈추고, 일반 모드로 돌아오면 즉시 재개한다.
+  if (_autoRefreshActive) {
+    if (unlocked) {
+      if (_autoRefreshTimerId !== null) clearTimeout(_autoRefreshTimerId);
+      _autoRefreshTimerId = null;
+      updateAutoRefreshBadge('🕒 관리자 모드: 자동갱신 일시중지');
+    } else {
+      runGoogleAutoRefresh(true);
+    }
+  }
+}
+
+async function handleAdminButtonClick() {
+  if (isAdminUnlocked()) {
+    const btn = document.getElementById('btnAdminToggle');
+    if (btn) btn.disabled = true;
+    updateCloudMsg('일반 모드로 전환하기 전에 변경사항을 구글 드라이브에 저장 중...');
+    try {
+      while (_isSyncingToDrive || _queuedDriveSyncSections.size > 0 || _driveSyncDebounceId !== null) {
+        await new Promise(resolve => setTimeout(resolve, 50));
+      }
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+    clearAdminSession();
+    applyAdminRoleUI();
+    alert('읽기 전용 모드로 전환되었습니다.');
+    return;
+  }
+  const input = document.getElementById('adminPinInput');
+  if (input) input.value = '';
+  document.getElementById('adminPinModal').classList.add('open');
+  setTimeout(() => input && input.focus(), 50);
+}
+
+function closeAdminPinModal() {
+  document.getElementById('adminPinModal').classList.remove('open');
+}
+
+async function verifyAdminPin() {
+  const input = document.getElementById('adminPinInput');
+  const entered = (input ? input.value : '').trim();
+  const url = getGoogleScriptUrl();
+  if (!url) {
+    alert('먼저 Apps Script 웹 앱 URL을 설정해주세요.');
+    return;
+  }
+  try {
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ action: 'authenticate', pin: entered })
+    });
+    if (!response.ok) throw new Error(`인증 요청 실패 (HTTP ${response.status})`);
+    const text = await response.text();
+    let data;
+    try {
+      data = JSON.parse(text);
+    } catch {
+      throw new Error('인증 응답 형식이 올바르지 않습니다.');
+    }
+    if (!data || !data.ok || !data.token || !data.expiresAt) {
+      throw new Error((data && data.message) || '관리자 인증에 실패했습니다.');
+    }
+    sessionStorage.setItem(ADMIN_AUTH_TOKEN_KEY, data.token);
+    sessionStorage.setItem(ADMIN_AUTH_EXPIRES_KEY, String(data.expiresAt));
+    sessionStorage.setItem(ADMIN_SESSION_KEY, 'true');
+    closeAdminPinModal();
+    applyAdminRoleUI();
+    if (_emptySheetMode) {
+      enterManualInputWorkspace('members');
+    }
+    alert('관리자 모드로 전환되었습니다.');
+  } catch (error) {
+    console.error('Apps Script 관리자 인증 실패:', error);
+    alert('관리자 인증에 실패했습니다: ' + getGoogleSyncErrorMessage(error));
+    if (input) {
+      input.value = '';
+      input.focus();
+    }
+  }
+}
+
+function openCloudSettingsModal() {
+  if (!isAdminUnlocked()) {
+    return alert('관리자 모드에서만 연동 설정을 변경할 수 있습니다.');
+  }
+  const urlEl = document.getElementById('appsScriptUrlInput');
+  if (urlEl) urlEl.value = (state.cloudConfig && state.cloudConfig.scriptUrl) || '';
+  document.getElementById('cloudSettingsModal').classList.add('open');
+}
+
+function closeCloudSettingsModal() {
+  document.getElementById('cloudSettingsModal').classList.remove('open');
+}
+
+function saveCloudSettings() {
+  if (!isAdminUnlocked()) return;
+  const urlEl = document.getElementById('appsScriptUrlInput');
+  const nextUrl = (urlEl ? urlEl.value : '').trim();
+  const urlChanged = nextUrl !== getGoogleScriptUrl();
+  state.cloudConfig = { scriptUrl: nextUrl };
+  if (urlChanged) {
+    clearAdminSession();
+    closeCloudSettingsModal();
+    applyAdminRoleUI();
+    updateCloudMsg('Apps Script URL이 변경되었습니다. 새 URL에서 다시 관리자 인증을 완료한 뒤 저장하세요.');
+    return;
+  }
+  saveState(['settings']);
+  closeCloudSettingsModal();
+  updateCloudMsg('구글 Apps Script URL 설정을 적용했습니다.');
+}
+
+function copyAppsScriptTemplate() {
+  copyTextWithFallback(APPS_SCRIPT_CODE, 'Apps Script 코드가 복사되었습니다. 배포 후 앱데이터_인증 시트 B2에 비밀번호 앞글자를 설정하세요.');
+}
+
+function updateCloudMsg(msg) {
+  const el = document.getElementById('cloudSyncMsg');
+  if (el) el.textContent = msg;
+}
+
+function getGoogleSyncErrorMessage(error) {
+  const message = String(error && error.message ? error.message : error);
+  if (message === 'Failed to fetch' || message === 'Load failed' || message.includes('NetworkError')) {
+    return '구글 Apps Script에 연결할 수 없습니다. 웹 앱 배포 상태와 액세스 권한(모든 사용자), 연동 설정의 /exec URL을 확인해주세요.';
+  }
+  return message;
+}
+
+function canonicalizeJsonValue(value) {
+  if (Array.isArray(value)) return value.map(canonicalizeJsonValue);
+  if (value && typeof value === 'object') {
+    return Object.keys(value).sort().reduce((result, key) => {
+      if (value[key] !== undefined) result[key] = canonicalizeJsonValue(value[key]);
+      return result;
+    }, {});
+  }
+  return value;
+}
+
+async function verifyGoogleDriveSave(url, expectedPayload) {
+  const sep = url.includes('?') ? '&' : '?';
+  const res = await fetch(`${url}${sep}action=load&_t=${Date.now()}`, {
+    method: 'GET',
+    cache: 'no-store'
+  });
+  if (!res.ok) throw new Error(`저장 확인 요청 실패 (HTTP ${res.status})`);
+
+  const text = await res.text();
+  let data;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    throw new Error('저장 확인 응답 형식이 올바르지 않습니다.');
+  }
+  if (!data || !data.ok) {
+    throw new Error((data && data.message) || '구글 드라이브 저장 여부를 확인하지 못했습니다.');
+  }
+  const expectedJson = JSON.stringify(expectedPayload);
+  const savedPayload = data.payload && typeof data.payload === 'object' ? data.payload : {};
+  const savedPatch = Object.keys(expectedPayload).reduce((result, key) => {
+    result[key] = savedPayload[key];
+    return result;
+  }, {});
+  const savedJson = JSON.stringify(savedPatch);
+  if (JSON.stringify(canonicalizeJsonValue(savedPatch)) !== JSON.stringify(canonicalizeJsonValue(expectedPayload))) {
+    if (expectedJson.length >= 50000) {
+      throw new Error(`저장 데이터가 ${expectedJson.length.toLocaleString()}자입니다. 50,000자 초과 데이터를 나눠 저장하는 최신 Apps Script로 교체하고 재배포해주세요.`);
+    }
+    throw new Error(`드라이브에서 읽은 값이 이번 저장 내용과 다릅니다 (요청 ${expectedJson.length.toLocaleString()}자 / 드라이브 ${savedJson.length.toLocaleString()}자). Apps Script 배포 주소·버전 또는 다른 기기의 동시 저장을 확인해주세요.`);
+  }
+}
+
+async function postGoogleDrivePayload(url, payload, sections) {
+  const isFullSave = sections.includes('all');
+  const body = JSON.stringify({
+    action: isFullSave ? 'save' : 'patch',
+    sections: isFullSave ? undefined : sections,
+    authToken: sessionStorage.getItem(ADMIN_AUTH_TOKEN_KEY),
+    payload
+  });
+  let response;
+  try {
+    response = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body
+    });
+  } catch {
+    // A cross-origin response can fail to reach the page even if Apps Script saved it.
+    try {
+      await verifyGoogleDriveSave(url, payload);
+      return;
+    } catch {
+      const fallbackResponse = await fetch(url, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body
+      });
+      if (fallbackResponse.type !== 'opaque' && !fallbackResponse.ok) {
+        throw new Error(`저장 요청 실패 (HTTP ${fallbackResponse.status})`);
+      }
+      await verifyGoogleDriveSave(url, payload);
+      return;
+    }
+  }
+
+  if (!response.ok) throw new Error(`저장 요청 실패 (HTTP ${response.status})`);
+  const text = await response.text();
+  let data;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    throw new Error('저장 응답 형식이 올바르지 않습니다.');
+  }
+  if (!data || !data.ok) {
+    if (data && data.code === 'AUTH_REQUIRED') {
+      clearAdminSession();
+      applyAdminRoleUI();
+    }
+    throw new Error((data && data.message) || '저장 실패');
+  }
+}
+
+function getSanitizedCloudPayload() {
+  return JSON.parse(JSON.stringify(state));
+}
+
+function getCloudPayloadForSections(sections) {
+  if (sections.includes('all')) return getSanitizedCloudPayload();
+
+  const fieldsBySection = {
+    members: ['members'],
+    attendance: ['attendedIds', 'virtualGuests'],
+    courtSettings: ['courtCount', 'roundCount', 'courts'],
+    bracket: ['generatedBracket'],
+    scores: ['maxScore', 'matchScores'],
+    settings: ['cloudConfig']
+  };
+  const fields = new Set(sections.flatMap(section => fieldsBySection[section] || []));
+  return [...fields].reduce((payload, field) => {
+    if (field !== 'cloudConfig') {
+      payload[field] = state[field];
+      return payload;
+    }
+    payload.cloudConfig = { scriptUrl: (state.cloudConfig && state.cloudConfig.scriptUrl) || '' };
+    return payload;
+  }, {});
+}
+
+let _emptySheetMode = false;
+
+function hideAppWhenDriveUnavailable(msgText, showEmptyInputCard = false) {
+  _driveDataLoaded = false;
+  const mainContainer = document.querySelector('.container');
+  const tabsBar = document.querySelector('.tabs');
+  const emptyBanner = document.getElementById('emptyDriveBanner');
+  const detailEl = document.getElementById('emptyDriveDetailText');
+
+  if (showEmptyInputCard) {
+    _emptySheetMode = true;
+    if (mainContainer) mainContainer.style.display = 'none';
+    if (tabsBar) tabsBar.style.display = 'flex';
+      if (emptyBanner) emptyBanner.style.display = 'block';
+    if (detailEl) {
+      detailEl.innerHTML = '구글 스프레드시트에 <strong>앱데이터</strong> 및 <strong>회원정보(회원명단)</strong> 데이터가 없습니다.<br/>' +
+        (isAdminUnlocked()
+          ? '아래 버튼으로 회원을 직접 입력하거나 엑셀을 불러온 뒤 <strong>[☁️ 드라이브 저장]</strong>을 누르세요.'
+          : '<strong>[🔑 관리자 모드 진입 후 입력]</strong>을 눌러 데이터를 입력하거나 불러올 수 있습니다.');
+    }
+    updateCloudMsg(msgText || '데이터 없음 (입력 대기 중)');
+    return;
+  }
+
+  _emptySheetMode = false;
+  resetToEmptyDriveState(state.cloudConfig);
+  if (mainContainer) mainContainer.style.display = 'none';
+  if (tabsBar) tabsBar.style.display = 'none';
+  if (emptyBanner) emptyBanner.style.display = 'none';
+  updateCloudMsg(msgText || '');
+}
+
+function enterManualInputWorkspace(targetTab = 'members') {
+  _emptySheetMode = false;
+  _driveDataLoaded = true;
+  const mainContainer = document.querySelector('.container');
+  const tabsBar = document.querySelector('.tabs');
+  const emptyBanner = document.getElementById('emptyDriveBanner');
+  if (emptyBanner) emptyBanner.style.display = 'none';
+  if (mainContainer) mainContainer.style.display = '';
+  if (tabsBar) tabsBar.style.display = '';
+  switchTab(targetTab);
+  renderMembersTable();
+  renderAttendance();
+  renderCourtConfigs();
+  renderBracket();
+  renderScoresTab();
+  initMaxScoreControls();
+  applyAdminRoleUI();
+}
+
+function openMemberInputTab() {
+  if (!requireAdminForAction('관리자 비밀번호를 입력한 뒤 회원 데이터를 입력하세요.')) return;
+  enterManualInputWorkspace('members');
+  setTimeout(() => {
+    const nameInput = document.getElementById('mName');
+    if (nameInput) nameInput.focus();
+  }, 50);
+}
+
+function loadDefaultSampleMembers() {
+  if (!requireAdminForAction('관리자 비밀번호를 입력한 뒤 샘플 데이터를 불러오세요.')) return;
+  state.members = DEFAULT_MEMBERS.map(m => ({ ...m, age: getPersonAgeGroup(m) }));
+  state.attendedIds = state.members.map(m => m.id);
+  enterManualInputWorkspace('members');
+  saveState(['members', 'attendance']);
+  alert('기본 샘플 회원 16명이 불러와졌습니다. 필요에 따라 수정·추가 후 [☁️ 드라이브 저장]을 눌러주세요.');
+}
+
+function updateLastRefreshTimeDisplay(now = new Date()) {
+  const el = document.getElementById('lastRefreshTimeBadge');
+  if (!el) return;
+  const formatted = getCurrentRefreshTimeStr(now);
+  _lastRefreshTimeStr = formatted;
+  if (_autoRefreshActive) {
+    _secondsUntilNextRefresh = 60;
+    el.textContent = `🕒 최근 갱신: ${formatted} (${_secondsUntilNextRefresh}초 갱신됩니다.)`;
+  } else {
+    el.textContent = `🕒 최근 갱신: ${formatted} (자동갱신 대기/멈춤)`;
+  }
+}
+
+function showAppWhenDriveReady() {
+  _driveDataLoaded = true;
+  _emptySheetMode = false;
+  const mainContainer = document.querySelector('.container');
+  const tabsBar = document.querySelector('.tabs');
+  const emptyBanner = document.getElementById('emptyDriveBanner');
+  if (emptyBanner) emptyBanner.style.display = 'none';
+  if (mainContainer) mainContainer.style.display = '';
+  if (tabsBar) tabsBar.style.display = '';
+  if (exportBar) exportBar.style.display = 'flex';
+}
+
+function normalizeSheetRowsToPayload(data) {
+  if (!data || typeof data !== 'object') return null;
+  if (data.payload && typeof data.payload === 'object') return data.payload;
+  // 만약 Apps Script가 시트 행 배열 형태로 반환하는 경우 지원
+  if (Array.isArray(data.members) && data.members.length > 0) {
+    const mappedMembers = data.members.map((row, idx) => {
+      if (row && typeof row === 'object' && !Array.isArray(row)) {
+        const name = String(row['이름'] || row.name || '').trim();
+        if (!name) return null;
+        const gender = String(row['성별'] || row.gender || '남').trim().startsWith('여') ? '여' : '남';
+        const birthDate = normalizeMemberDate(row['생년월일'] ?? row.birthDate ?? '');
+        const birthYear = birthDate
+          ? normalizeBirthYear(birthDate)
+          : normalizeBirthYear(row['출생연도'] ?? row.birthYear ?? row['생년월일'] ?? row.birthDate ?? row.age ?? '');
+        return {
+          id: row.id || ('sheet_m_' + (idx + 1)),
+          name,
+          gender,
+          birthYear,
+          age: birthYear ? getPersonAgeGroup({ birthYear }) : (row['연령대'] || row.age || '40대'),
+          grade: String(row['급수'] || row.grade || 'C').trim().toUpperCase(),
+          note: String(row['비고'] || row.note || '').trim(),
+          joinDate: normalizeMemberDate(row['가입일자'] ?? row['가입일'] ?? row.joinDate ?? ''),
+          federationRegistered: isFederationRegistered(
+            row['연합회원 등록 여부'] ?? row['연합회원 등록여부'] ?? row['연합회원등록 여부'] ?? row.federationRegistered
+          ),
+          cityGrade: String(row['시급수'] ?? row['시급'] ?? row.cityGrade ?? '').trim(),
+          chungnamGrade: String(row['충남급수'] ?? row['충남 급수'] ?? row.chungnamGrade ?? '').trim(),
+          nationalGrade: String(row['전국급수'] ?? row['전국 급수'] ?? row.nationalGrade ?? '').trim(),
+          phone: String(row['연락처'] ?? row['휴대폰'] ?? row['전화번호'] ?? row.phone ?? '').trim(),
+          address: String(row['주소'] ?? row.address ?? '').trim(),
+          birthDate,
+          membershipStatus: String(row['가입현황'] ?? row.membershipStatus ?? '').trim(),
+          adminNote: String(row['관리자 비고'] ?? row['관리자 메모'] ?? row.adminNote ?? '').trim(),
+          vehicleNumber: String(row['차량번호'] ?? row['차량 번호'] ?? row.vehicleNumber ?? '').trim()
+        };
+      }
+      return null;
+    }).filter(Boolean);
+    if (mappedMembers.length > 0) {
+      return { members: mappedMembers };
+    }
+  }
+  return null;
+}
+
+async function syncFromGoogleSheet(silent = false) {
+  const url = getGoogleScriptUrl();
+  if (!url) {
+    hideAppWhenDriveUnavailable('');
+    if (!silent) openCloudSettingsModal();
+    return;
+  }
+
+  let settled = false;
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timeoutId = setTimeout(() => {
+    if (settled) return;
+    settled = true;
+    try { if (controller) controller.abort(); } catch (e) {}
+    const nowObj = new Date();
+    const el = document.getElementById('lastRefreshTimeBadge');
+    if (el) {
+      const formatted = nowObj.toLocaleTimeString('ko-KR', { hour12: true, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      el.textContent = `🕒 갱신 시각: ${formatted} (응답 지연 · 1분 후 재시도)`;
+    }
+    if (!_driveDataLoaded && !_emptySheetMode) {
+      hideAppWhenDriveUnavailable('데이터 없음 또는 응답 대기 중... (1분마다 자동 재시도)', true);
+    } else {
+      updateCloudMsg(`구글 스프레드시트 응답 지연 (${nowObj.toLocaleTimeString('ko-KR')}) · 기존 데이터 유지 중`);
+    }
+  }, 8000);
+
+  try {
+    if (!_driveDataLoaded) {
+      updateCloudMsg('구글 드라이브에서 데이터 불러오는 중...');
+    }
+    const sep = url.includes('?') ? '&' : '?';
+    const fetchOpts = { method: 'GET', cache: 'no-store' };
+    if (controller) fetchOpts.signal = controller.signal;
+
+    const res = await fetch(`${url}${sep}action=load&_t=${Date.now()}`, fetchOpts);
+    clearTimeout(timeoutId);
+    if (settled) return;
+    settled = true;
+
+    if (!res.ok) {
+      throw new Error(`HTTP ${res.status}`);
+    }
+    const text = await res.text();
+    let data;
+    try {
+      data = JSON.parse(text);
+    } catch (parseErr) {
+      throw new Error('웹 앱 응답 형식 오류');
+    }
+    if (!data || !data.ok) {
+      throw new Error((data && data.message) || '불러오기 실패');
+    }
+
+    const incoming = normalizeSheetRowsToPayload(data);
+    if (!incoming || typeof incoming !== 'object') {
+      const nowObj = new Date();
+      updateLastRefreshTimeDisplay(nowObj);
+      updateCloudMsg(`스프레드시트 연결됨 · 데이터 없음 (${nowObj.toLocaleTimeString('ko-KR')})`);
+      if (!_driveDataLoaded) {
+        if (!(_driveDataLoaded && state.members.length > 0)) { hideAppWhenDriveUnavailable('데이터 없음 · 구글 스프레드시트에 앱데이터/회원정보가 없습니다.', true); }
+      }
+      if (!silent) alert('구글 드라이브에 불러올 데이터가 없습니다.');
+      return;
+    }
+
+    const hasMembers = Array.isArray(incoming.members) && incoming.members.length > 0;
+    const hasBracket = !!(incoming.generatedBracket && Array.isArray(incoming.generatedBracket.courts));
+    if (!hasMembers && !hasBracket) {
+      const nowObj = new Date();
+      updateLastRefreshTimeDisplay(nowObj);
+      updateCloudMsg(`스프레드시트 연결됨 · 명단/대진표 비어 있음 (${nowObj.toLocaleTimeString('ko-KR')})`);
+      if (!_driveDataLoaded) {
+        if (!(_driveDataLoaded && state.members.length > 0)) { hideAppWhenDriveUnavailable('데이터 없음 · 구글 스프레드시트에 앱데이터/회원정보가 없습니다.', true); }
+      }
+      if (!silent) alert('구글 드라이브에 저장된 데이터가 없습니다.');
+      return;
+    }
+
+    state = {
+      members: hasMembers ? deduplicateMembers(incoming.members) : [],
+      attendedIds: Array.isArray(incoming.attendedIds) ? incoming.attendedIds : [],
+      virtualGuests: Array.isArray(incoming.virtualGuests) ? incoming.virtualGuests : [],
+      courtCount: incoming.courtCount || 4,
+      roundCount: incoming.roundCount || 7,
+      courts: Array.isArray(incoming.courts) && incoming.courts.length > 0 ? incoming.courts : [
+        { id: 1, type: '혼복', level: 1 },
+        { id: 2, type: '남복', level: 2 },
+        { id: 3, type: '복식', level: 3 },
+        { id: 4, type: '복식', level: 4 }
+      ],
+      generatedBracket: incoming.generatedBracket || null,
+      maxScore: incoming.maxScore || 25,
+      matchScores: (incoming.matchScores && typeof incoming.matchScores === 'object') ? incoming.matchScores : {},
+      cloudConfig: {
+        scriptUrl: url
+      }
+    };
+    ensureCourtArray();
+    showAppWhenDriveReady();
+    const activeEl = document.activeElement;
+    const isEditingInput = !!(activeEl && (activeEl.tagName === 'INPUT' || activeEl.tagName === 'SELECT'));
+    const viewerMode = !isAdminUnlocked();
+
+    // 일반 모드는 조회 전용이므로 검색어를 보존한 채 목록/화면을 갱신한다.
+    // 관리자 모드는 입력 중인 값을 덮어쓰지 않도록 기존 보호 동작을 유지한다.
+    if (!isEditingInput || viewerMode) {
+      const attendanceSearch = document.getElementById('attendSearch');
+      const savedAttendanceSearch = attendanceSearch ? attendanceSearch.value : '';
+      renderMembersTable();
+      renderAttendance();
+      if (attendanceSearch) attendanceSearch.value = savedAttendanceSearch;
+      renderCourtConfigs();
+      renderBracket();
+      renderScoresTab();
+      initMaxScoreControls();
+      applyAdminRoleUI();
+    } else {
+      updateStats();
+    }
+
+    const nowObj = new Date();
+    const nowStr = nowObj.toLocaleTimeString('ko-KR');
+    updateLastRefreshTimeDisplay(nowObj);
+    updateCloudMsg(`구글 드라이브 동기화 완료 (${nowStr})`);
+    if (!silent) alert('구글 스프레드시트 데이터로 동기화가 완료되었습니다!');
+  } catch (err) {
+    clearTimeout(timeoutId);
+    if (settled) return;
+    settled = true;
+    const nowObj = new Date();
+    const el = document.getElementById('lastRefreshTimeBadge');
+    if (el) {
+      const formatted = nowObj.toLocaleTimeString('ko-KR', { hour12: true, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      el.textContent = `🕒 갱신 확인: ${formatted} (연결 확인 중 · 1분 주기)`;
+    }
+    if (!_driveDataLoaded && !_emptySheetMode) {
+      hideAppWhenDriveUnavailable('데이터 없음 또는 연결 확인 중... (1분마다 자동 갱신)', true);
+    } else {
+      updateCloudMsg(`일시적 통신 오류 (${getGoogleSyncErrorMessage(err)}) · 1분 후 자동 재시도`);
+    }
+    if (!silent) alert('구글 드라이브에서 데이터를 불러올 수 없습니다: ' + getGoogleSyncErrorMessage(err));
+  }
+}
+
+let _isSyncingToDrive = false;
+let _queuedDriveSyncSections = new Set();
+let _queuedDriveSyncSilent = true;
+let _driveSyncDebounceId = null;
+let _scheduledDriveSyncSections = new Set();
+
+function scheduleDriveSync(changedSections) {
+  if (changedSections.includes('all')) {
+    _scheduledDriveSyncSections = new Set(['all']);
+  } else if (!_scheduledDriveSyncSections.has('all')) {
+    changedSections.forEach(section => _scheduledDriveSyncSections.add(section));
+  }
+  if (_driveSyncDebounceId !== null) clearTimeout(_driveSyncDebounceId);
+  _driveSyncDebounceId = setTimeout(() => {
+    const sections = [..._scheduledDriveSyncSections];
+    _scheduledDriveSyncSections = new Set();
+    _driveSyncDebounceId = null;
+    syncToGoogleSheet(true, sections);
+  }, 250);
+}
+
+async function syncToGoogleSheet(silent = true, changedSections = ['all']) {
+  if (changedSections.includes('all') && _driveSyncDebounceId !== null) {
+    clearTimeout(_driveSyncDebounceId);
+    _driveSyncDebounceId = null;
+    _scheduledDriveSyncSections = new Set();
+  }
+  if (!isAdminUnlocked()) {
+    if (!silent) alert('관리자 모드에서만 구글 드라이브에 저장할 수 있습니다.');
+    return;
+  }
+  const url = getGoogleScriptUrl();
+  if (!url) {
+    if (!silent) openCloudSettingsModal();
+    hideAppWhenDriveUnavailable('');
+    return;
+  }
+  const sections = changedSections.includes('all') ? ['all'] : [...new Set(changedSections)];
+  if (_isSyncingToDrive) {
+    if (sections.includes('all')) {
+      _queuedDriveSyncSections = new Set(['all']);
+    } else if (!_queuedDriveSyncSections.has('all')) {
+      sections.forEach(section => _queuedDriveSyncSections.add(section));
+    }
+    _queuedDriveSyncSilent = _queuedDriveSyncSilent && silent;
+    return;
+  }
+  _isSyncingToDrive = true;
+  _queuedDriveSyncSections = new Set();
+  _queuedDriveSyncSilent = true;
+  try {
+    updateCloudMsg('구글 드라이브에 저장 중...');
+    const payload = getCloudPayloadForSections(sections);
+    await postGoogleDrivePayload(url, payload, sections);
+    const nowStr = new Date().toLocaleTimeString('ko-KR');
+    updateCloudMsg(`구글 드라이브 저장 완료 (${nowStr})`);
+    if (!silent) alert('구글 스프레드시트에 변경 내용이 저장되었습니다!');
+  } catch (err) {
+    const message = getGoogleSyncErrorMessage(err);
+    updateCloudMsg('드라이브 저장 오류: ' + message);
+    if (!silent) alert('구글 드라이브 저장에 실패했습니다:\n' + message);
+  } finally {
+    const queuedSections = [..._queuedDriveSyncSections];
+    const nextSilent = _queuedDriveSyncSilent;
+    _isSyncingToDrive = false;
+    _queuedDriveSyncSections = new Set();
+    _queuedDriveSyncSilent = true;
+    if (queuedSections.length > 0) {
+      syncToGoogleSheet(nextSilent, queuedSections);
+    }
+  }
+}
+
+// 관리자만 수정·저장 가능하도록 주요 동작 가드
+const _origSaveState = saveState;
+saveState = function(changedSections = ['all']) {
+  _origSaveState(changedSections);
+  if (isAdminUnlocked() && state.cloudConfig && state.cloudConfig.scriptUrl) {
+    scheduleDriveSync(changedSections);
+  }
+};
+
+function requireAdminForAction(msg = '관리자 비밀번호를 입력한 뒤 이용해주세요.') {
+  if (isAdminUnlocked()) return true;
+  alert(msg);
+  handleAdminButtonClick();
+  return false;
+}
+
+const _origToggleAttend = toggleAttend;
+toggleAttend = function(id) {
+  if (!requireAdminForAction()) return;
+  _origToggleAttend(id);
+};
+
+const _origSelectAllMembers = selectAllMembers;
+selectAllMembers = function(flag) {
+  if (!requireAdminForAction()) return;
+  _origSelectAllMembers(flag);
+};
+
+const _origAddVirtualGuest = addVirtualGuest;
+addVirtualGuest = function() {
+  if (!requireAdminForAction()) return;
+  _origAddVirtualGuest();
+};
+
+const _origResetSelections = resetSelections;
+resetSelections = function() {
+  if (!requireAdminForAction()) return;
+  _origResetSelections();
+};
+
+const _origOnClickGenerate = onClickGenerate;
+onClickGenerate = function() {
+  if (!requireAdminForAction()) return;
+  _origOnClickGenerate();
+};
+
+const _origEditMember = editMember;
+editMember = function(id) {
+  if (!requireAdminForAction()) return;
+  _origEditMember(id);
+};
+
+const _origHandleExcelImport = handleExcelImport;
+handleExcelImport = function(event) {
+  if (!requireAdminForAction()) {
+    if (event && event.target) event.target.value = '';
+    return;
+  }
+  _origHandleExcelImport(event);
+};
+
+const _origSaveMemberForm = saveMemberForm;
+saveMemberForm = function() {
+  if (!requireAdminForAction()) return;
+  _origSaveMemberForm();
+};
+
+const _origSaveInlineMember = saveInlineMember;
+saveInlineMember = function(id) {
+  if (!requireAdminForAction()) return;
+  _origSaveInlineMember(id);
+};
+
+const _origDeleteMember = deleteMember;
+deleteMember = function(id) {
+  if (!requireAdminForAction()) return;
+  _origDeleteMember(id);
+};
+
+const _origUpdateMatchScore = updateMatchScore;
+updateMatchScore = function(courtId, roundNum, side, rawVal, fromBlur = false) {
+  if (!requireAdminForAction()) return;
+  _origUpdateMatchScore(courtId, roundNum, side, rawVal, fromBlur);
+};
+
+const _origClearAllScores = clearAllScores;
+clearAllScores = function() {
+  if (!requireAdminForAction()) return;
+  _origClearAllScores();
+};
+
+let _isSyncingFromDrive = false;
+const _origSyncFromGoogleSheet = syncFromGoogleSheet;
+syncFromGoogleSheet = async function(silent = false) {
+  if (_isSyncingFromDrive) return;
+  _isSyncingFromDrive = true;
+  try {
+    await _origSyncFromGoogleSheet(silent);
+  } finally {
+    _isSyncingFromDrive = false;
+  }
+};
+
+let _autoRefreshTimerId = null;
+let _autoRefreshCountdownId = null;
+let _autoRefreshActive = false;
+const GOOGLE_AUTO_REFRESH_INTERVAL_MS = 60000;
+let _autoRefreshInFlight = false;
+let _secondsUntilNextRefresh = 60;
+let _lastRefreshTimeStr = '';
+let _lastAutoRefreshStartedAt = 0;
+
+function getCurrentRefreshTimeStr(now = new Date()) {
+  return now.toLocaleTimeString('ko-KR', { hour12: true, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+}
+
+function updateAutoRefreshBadge(statusText) {
+  const el = document.getElementById('lastRefreshTimeBadge');
+  if (!el) return;
+  if (statusText) {
+    el.textContent = statusText;
+    return;
+  }
+  if (_autoRefreshActive) {
+    const timePart = _lastRefreshTimeStr || getCurrentRefreshTimeStr();
+    el.textContent = `🕒 최근 갱신: ${timePart} (${_secondsUntilNextRefresh}초 후 갱신)`;
+  } else {
+    el.textContent = '🕒 자동갱신: 멈춤';
+  }
+}
+
+function clearAutoRefreshTimers() {
+  if (_autoRefreshTimerId !== null) {
+    clearTimeout(_autoRefreshTimerId);
+    _autoRefreshTimerId = null;
+  }
+  if (_autoRefreshCountdownId !== null) {
+    clearInterval(_autoRefreshCountdownId);
+    _autoRefreshCountdownId = null;
+  }
+}
+
+function stopGoogleAutoRefresh(showAlert = false) {
+  _autoRefreshActive = false;
+  _autoRefreshInFlight = false;
+  clearAutoRefreshTimers();
+  updateAutoRefreshBadge('🕒 자동갱신: 멈춤');
+  updateCloudMsg('자동 갱신이 멈췄습니다.');
+  if (showAlert) {
+    alert('구글 드라이브 자동 갱신이 멈췄습니다.');
+  }
+}
+
+// setInterval은 모바일/비활성 탭에서 실행이 크게 지연될 수 있어,
+// 동기화 완료 후 다음 실행을 예약하고 화면 복귀 시 즉시 한 번 더 확인합니다.
+function scheduleNextGoogleRefresh(delayMs = GOOGLE_AUTO_REFRESH_INTERVAL_MS) {
+  if (!_autoRefreshActive) return;
+  if (_autoRefreshTimerId !== null) clearTimeout(_autoRefreshTimerId);
+  _secondsUntilNextRefresh = Math.max(1, Math.ceil(delayMs / 1000));
+  _autoRefreshTimerId = setTimeout(runGoogleAutoRefresh, delayMs);
+}
+
+async function runGoogleAutoRefresh(force = false) {
+  if (!_autoRefreshActive || _autoRefreshInFlight) return;
+  if (isAdminUnlocked()) {
+    if (_autoRefreshTimerId !== null) clearTimeout(_autoRefreshTimerId);
+    _autoRefreshTimerId = null;
+    updateAutoRefreshBadge('🕒 관리자 모드: 자동갱신 일시중지');
+    return;
+  }
+  const now = Date.now();
+
+  // focus와 visibilitychange가 연달아 발생하는 경우 중복 호출 방지
+  if (!force && now - _lastAutoRefreshStartedAt < 2000) return;
+
+  const urlNow = getGoogleScriptUrl();
+  if (!urlNow || _isSyncingToDrive || (_emptySheetMode && isAdminUnlocked())) {
+    scheduleNextGoogleRefresh(GOOGLE_AUTO_REFRESH_INTERVAL_MS);
+    return;
+  }
+
+  _autoRefreshInFlight = true;
+  _lastAutoRefreshStartedAt = now;
+  const refreshTimeBeforeRequest = _lastRefreshTimeStr;
+  _lastRefreshTimeStr = getCurrentRefreshTimeStr();
+  updateAutoRefreshBadge();
+  try {
+    await syncFromGoogleSheet(true);
+
+    // 자동 동기화로 state가 바뀐 뒤 현재 화면이 갱신되지 않는 경우를 방지한다.
+    // 성공적으로 갱신된 경우 브라우저가 DOM 반영을 마친 다음 현재 화면을 다시 그린다.
+    if (_lastRefreshTimeStr !== refreshTimeBeforeRequest) {
+      await new Promise(resolve => {
+        if (typeof requestAnimationFrame === 'function') {
+          requestAnimationFrame(() => requestAnimationFrame(resolve));
+        } else {
+          setTimeout(resolve, 50);
+        }
+      });
+      forceRefreshCurrentViewAfterInitialSync();
+    }
+  } finally {
+    _autoRefreshInFlight = false;
+    if (_autoRefreshActive) scheduleNextGoogleRefresh(GOOGLE_AUTO_REFRESH_INTERVAL_MS);
+  }
+}
+
+function forceRefreshCurrentViewAfterInitialSync() {
+  // 첫 동기화 직후 데이터 적용과 화면 표시 타이밍이 어긋나는 경우를 대비해
+  // 현재 열려 있는 메뉴를 한 번 더 렌더링한다. 검색어는 그대로 보존한다.
+  if (!_driveDataLoaded) return;
+
+  const attendanceSearch = document.getElementById('attendSearch');
+  const savedAttendanceSearch = attendanceSearch ? attendanceSearch.value : '';
+  const activePanel = document.querySelector('.panel.active');
+  const activePanelId = activePanel ? activePanel.id : 'panel-game';
+
+  // 첫 화면(출석 및 대진 설정)은 항상 강제로 최신 회원 목록을 다시 그린다.
+  renderAttendance();
+  if (attendanceSearch) attendanceSearch.value = savedAttendanceSearch;
+
+  if (activePanelId === 'panel-result') {
+    renderBracket();
+  } else if (activePanelId === 'panel-scores') {
+    renderScoresTab();
+  } else if (activePanelId === 'panel-members') {
+    renderMembersTable();
+  } else {
+    renderCourtConfigs();
+  }
+  updateStats();
+  applyAdminRoleUI();
+}
+
+async function startGoogleSyncAndAutoRefresh() {
+  const currentUrl = getGoogleScriptUrl();
+  if (!currentUrl) {
+    hideAppWhenDriveUnavailable('');
+    openCloudSettingsModal();
+    return;
+  }
+
+  state.cloudConfig.scriptUrl = currentUrl;
+  _autoRefreshActive = false;
+  clearAutoRefreshTimers();
+  _autoRefreshInFlight = false;
+
+  updateCloudMsg('구글 드라이브 동기화 실행 중...');
+  await syncFromGoogleSheet(true);
+
+  // 동기화가 끝난 다음 브라우저가 화면을 그릴 시점에 최초 1회 강제 갱신
+  // (초기 화면이 비어 보이고 메뉴 이동 후에야 나타나는 현상 방지)
+  await new Promise(resolve => {
+    if (typeof requestAnimationFrame === 'function') {
+      requestAnimationFrame(() => requestAnimationFrame(resolve));
+    } else {
+      setTimeout(resolve, 50);
+    }
+  });
+  forceRefreshCurrentViewAfterInitialSync();
+
+  _autoRefreshActive = true;
+  _lastRefreshTimeStr = getCurrentRefreshTimeStr();
+  _secondsUntilNextRefresh = 60;
+  updateAutoRefreshBadge();
+
+  _autoRefreshCountdownId = setInterval(() => {
+    if (!_autoRefreshActive) return;
+    if (_secondsUntilNextRefresh > 0) _secondsUntilNextRefresh -= 1;
+    updateAutoRefreshBadge();
+  }, 1000);
+
+  scheduleNextGoogleRefresh(GOOGLE_AUTO_REFRESH_INTERVAL_MS);
+}
+
+// 모바일 브라우저가 백그라운드 타이머를 늦춘 경우 화면 복귀 즉시 최신 데이터 확인
+document.addEventListener('visibilitychange', () => {
+  if (_autoRefreshActive && document.visibilityState === 'visible') {
+    if (_autoRefreshTimerId !== null) clearTimeout(_autoRefreshTimerId);
+    _autoRefreshTimerId = null;
+    runGoogleAutoRefresh(true);
+  }
+});
+window.addEventListener('focus', () => {
+  if (_autoRefreshActive) {
+    if (_autoRefreshTimerId !== null) clearTimeout(_autoRefreshTimerId);
+    _autoRefreshTimerId = null;
+    runGoogleAutoRefresh(true);
+  }
+});
+window.addEventListener('pageshow', () => {
+  if (_autoRefreshActive) {
+    if (_autoRefreshTimerId !== null) clearTimeout(_autoRefreshTimerId);
+    _autoRefreshTimerId = null;
+    runGoogleAutoRefresh(true);
+  }
+});
+
+document.getElementById('currentYearBadge').textContent = new Date().getFullYear();
+loadState();
+initMaxScoreControls();
+applyAdminRoleUI();
+
+const activeScriptUrl = getGoogleScriptUrl();
+if (activeScriptUrl) {
+  state.cloudConfig.scriptUrl = activeScriptUrl;
+  hideAppWhenDriveUnavailable('화면 준비 후 구글 동기화 및 1분 자동 갱신을 자동으로 시작합니다.', true);
+  updateAutoRefreshBadge('🕒 자동갱신: 대기 중');
+  // 페이지와 리소스 로딩이 끝나고 첫 화면이 그려진 뒤 기존 동기화 버튼 동작을 시작한다.
+  window.addEventListener('load', () => {
+    const startButton = document.getElementById('btnStartGoogleSync');
+    if (!startButton) return;
+
+    const clickAfterFirstPaint = () => {
+      requestAnimationFrame(() => requestAnimationFrame(() => startButton.click()));
+    };
+    if (typeof requestAnimationFrame === 'function') {
+      clickAfterFirstPaint();
+    } else {
+      setTimeout(() => startButton.click(), 50);
+    }
+  }, { once: true });
+} else {
+  hideAppWhenDriveUnavailable('');
+}
+</script>
+
+<!-- 빈 양식지 출력 설정 팝업 -->
+<div class="blank-sheet-modal-backdrop" id="blankFormModal">
+  <div class="blank-sheet-modal">
+    <h3>📄 빈 출력용지 양식 설정</h3>
+    <p>대진표 내용 없이 코트/라운드 칸만 있는 빈 양식지를 출력합니다. 현장에서 팀·경기·점수를 직접 기입해 계산하세요.</p>
+    <div class="form-row">
+      <div class="form-group">
+        <label>코트 수</label>
+        <select id="blankCourtCount">
+          <option value="1">1개 코트</option>
+          <option value="2">2개 코트</option>
+          <option value="3">3개 코트</option>
+          <option value="4" selected>4개 코트</option>
+          <option value="5">5개 코트</option>
+          <option value="6">6개 코트</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>게임(행) 수</label>
+        <select id="blankRowCount">
+          <option value="6">6게임</option>
+          <option value="7" selected>7게임</option>
+          <option value="8">8게임</option>
+          <option value="9">9게임</option>
+          <option value="10">10게임</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>한 장당 코트 수</label>
+        <select id="blankPerPageCount">
+          <option value="2" selected>한 장에 2코트</option>
+          <option value="1">한 장에 1코트</option>
+        </select>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeBlankFormModal()">취소</button>
+      <button class="btn btn-accent" onclick="printBlankFormSheet()">🖨️ 빈 양식지 인쇄</button>
+    </div>
+  </div>
+</div>
+
+<!-- 빈 양식지 인쇄 전용 영역 -->
+<div id="blankFormPrintArea"></div>
+
+<script>
+function openBlankFormModal() {
+  const cSel = document.getElementById('blankCourtCount');
+  const rSel = document.getElementById('blankRowCount');
+  if (cSel && state.courtCount) cSel.value = String(state.courtCount);
+  if (rSel && state.roundCount) rSel.value = String(state.roundCount);
+  document.getElementById('blankFormModal').classList.add('open');
+}
+
+function closeBlankFormModal() {
+  document.getElementById('blankFormModal').classList.remove('open');
+}
+
+function buildSingleBlankCourtHtml(c, rowCnt) {
+  let rowsHtml = '';
+  for (let r = 1; r <= rowCnt; r++) {
+    rowsHtml += `
+      <tr>
+        <td><strong>${r}</strong></td>
+        <td></td>
+        <td></td>
+        <td></td>
+        <td></td>
+        <td></td>
+      </tr>
+    `;
+  }
+  return `
+    <div class="blank-court-sheet">
+      <div class="blank-court-header">
+        <span>${c}코트 현장 기록지</span>
+        <span style="font-size:0.82rem; font-weight:600;">1등 팀: <span class="write-line" style="min-width:105px;"></span></span>
+      </div>
+      <div class="blank-meta-row">
+        <span>날짜: <span class="write-line"></span></span>
+        <span>팀 메모 (예: 1팀·2팀): <span class="write-line" style="min-width:200px;"></span></span>
+      </div>
+      <table class="blank-grid-table">
+        <thead>
+          <tr>
+            <th style="width:48px;">게임</th>
+            <th>팀 / 선수 A</th>
+            <th style="width:70px;">점수 A</th>
+            <th>팀 / 선수 B</th>
+            <th style="width:70px;">점수 B</th>
+            <th style="width:88px;">비고 / 승</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rowsHtml}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+function applyDynamicRowHeights(rowCnt, perPage) {
+  // A4 세로 인쇄 가용 높이 약 288mm (약 1088px 기준)
+  // 페이지당 2코트일 때 각 코트 영역 약 535px, 헤더/메타/thead 제외 tbody 가용 높이 약 445px
+  // 페이지당 1코트일 때 코트 영역 약 1075px, 헤더/메타/thead 제외 tbody 가용 높이 약 980px
+  const totalTbodyPx = perPage === 1 ? 970 : 440;
+  const rowPx = Math.max(32, Math.floor(totalTbodyPx / Math.max(1, rowCnt)));
+  document.querySelectorAll('#blankFormPrintArea .blank-grid-table tbody tr').forEach(tr => {
+    tr.style.height = rowPx + 'px';
+  });
+}
+
+function printBlankFormSheet() {
+  const courtCnt = parseInt(document.getElementById('blankCourtCount').value, 10) || 4;
+  const rowCnt = parseInt(document.getElementById('blankRowCount').value, 10) || 7;
+  const perPage = parseInt(document.getElementById('blankPerPageCount').value, 10) || 2;
+  const area = document.getElementById('blankFormPrintArea');
+
+  let pagesHtml = '';
+  for (let start = 1; start <= courtCnt; start += perPage) {
+    const end = Math.min(courtCnt, start + perPage - 1);
+    let pageCourtsHtml = '';
+    for (let c = start; c <= end; c++) {
+      pageCourtsHtml += buildSingleBlankCourtHtml(c, rowCnt);
+    }
+    pagesHtml += `<div class="blank-page-sheet">${pageCourtsHtml}</div>`;
+  }
+
+  area.innerHTML = pagesHtml;
+  applyDynamicRowHeights(rowCnt, perPage);
+  closeBlankFormModal();
+  document.body.classList.add('printing-blank-form');
+  window.print();
+  setTimeout(() => {
+    document.body.classList.remove('printing-blank-form');
+  }, 300);
+}
+</script>
+</body>
+</html>
