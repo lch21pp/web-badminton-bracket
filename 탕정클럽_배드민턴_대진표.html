@@ -1142,6 +1142,21 @@
   </div>
 </div>
 
+<div class="modal-backdrop" id="viewerAccessModal">
+  <div class="modal">
+    <h3>🔒 조회 비밀번호 입력</h3>
+    <p>회원 정보와 대진표를 불러오려면 조회 비밀번호를 입력하세요. 입력한 비밀번호는 이 화면에 저장하지 않습니다.</p>
+    <div class="form-group" style="margin-bottom:16px;">
+      <label for="viewerAccessPassword">조회 비밀번호</label>
+      <input type="password" id="viewerAccessPassword" minlength="16" autocomplete="current-password" placeholder="조회 비밀번호 입력" onkeydown="if(event.key==='Enter') verifyViewerAccess()" />
+      <small id="viewerAccessStatus" role="status" aria-live="polite"></small>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-primary" onclick="verifyViewerAccess()">인증 후 갱신</button>
+    </div>
+  </div>
+</div>
+
 <!-- 구글 스프레드시트 연동 설정 팝업 -->
 <div class="modal-backdrop" id="cloudSettingsModal">
   <div class="modal" style="max-width:520px;">
@@ -3221,6 +3236,8 @@ function exportScoresExcel() {
 const ADMIN_SESSION_KEY = 'badminton_admin_unlocked_v1';
 const ADMIN_AUTH_TOKEN_KEY = 'badminton_admin_auth_token_v1';
 const ADMIN_AUTH_EXPIRES_KEY = 'badminton_admin_auth_expires_v1';
+const MEMBER_VIEW_TOKEN_KEY = 'badminton_member_view_token_v1';
+const MEMBER_VIEW_EXPIRES_KEY = 'badminton_member_view_expires_v1';
 const EMBEDDED_SCRIPT_URL = state.cloudConfig && state.cloudConfig.scriptUrl ? String(state.cloudConfig.scriptUrl).trim() : '';
 
 function getGoogleScriptUrl() {
@@ -3239,15 +3256,53 @@ const APP_DATA_SECTION_NAMES = Object.keys(APP_DATA_SECTIONS);
 const ADMIN_AUTH_SHEET_NAME = '앱데이터_인증';
 const INITIAL_ADMIN_PIN_PREFIX = '';
 const ADMIN_AUTH_TOKEN_TTL_SECONDS = 21600;
+const MEMBER_APP_ACCESS_PASSWORD_PROPERTY = 'MEMBER_APP_ACCESS_PASSWORD';
+const MEMBER_APP_VIEW_TOKEN_TTL_SECONDS = 21600;
 
-function doGet(e) { return handleRequest(e); }
-function doPost(e) { return handleRequest(e); }
+function doGet(e) {
+  return handleRequest(e);
+}
+
+function doPost(e) {
+  return handleRequest(e);
+}
 
 function handleRequest(e) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
-  const legacySheet = getOrCreateSheet(ss, '앱데이터');
-  const action = (e && e.parameter && e.parameter.action) || '';
+  const queryAction = (e && e.parameter && e.parameter.action) || '';
+  let body = {};
+  if (e && e.postData && e.postData.contents) {
+    try {
+      body = JSON.parse(e.postData.contents);
+    } catch (error) {
+      return jsonResponse({ ok: false, message: '요청 데이터가 올바른 JSON 형식이 아닙니다.' });
+    }
+  }
+  const action = body.action || queryAction;
+
+  if (action === 'authenticateViewer') {
+    return authenticateMemberAppViewer(body.password);
+  }
+
+  if (action === 'authenticate') {
+    const lock = LockService.getScriptLock();
+    lock.waitLock(15000);
+    try {
+      return jsonResponse(authenticateAdmin(ss, body.pin));
+    } finally {
+      lock.releaseLock();
+    }
+  }
+
   if (action === 'load') {
+    if (!isValidAppReadToken(body.authToken)) {
+      return jsonResponse({
+        ok: false,
+        code: 'AUTH_REQUIRED',
+        message: '처음 데이터를 불러오기 전에 조회 비밀번호를 입력해주세요.'
+      });
+    }
+    const legacySheet = getOrCreateSheet(ss, '앱데이터');
     const lock = LockService.getScriptLock();
     lock.waitLock(15000);
     try {
@@ -3258,18 +3313,7 @@ function handleRequest(e) {
     }
   }
 
-  let body = {};
-  if (e && e.postData && e.postData.contents) body = JSON.parse(e.postData.contents);
-  if (body.action === 'authenticate') {
-    const lock = LockService.getScriptLock();
-    lock.waitLock(15000);
-    try {
-      return jsonResponse(authenticateAdmin(ss, body.pin));
-    } finally {
-      lock.releaseLock();
-    }
-  }
-  if (body.action !== 'save' && body.action !== 'patch') {
+  if (action !== 'save' && action !== 'patch') {
     return jsonResponse({ ok: false, message: '알 수 없는 요청입니다.' });
   }
   if (!isValidAdminToken(body.authToken)) {
@@ -3283,6 +3327,7 @@ function handleRequest(e) {
     throw new Error('저장 데이터 형식이 올바르지 않습니다.');
   }
 
+  const legacySheet = getOrCreateSheet(ss, '앱데이터');
   const lock = LockService.getScriptLock();
   lock.waitLock(15000);
   try {
@@ -3294,8 +3339,11 @@ function handleRequest(e) {
     const nextPayload = body.action === 'save'
       ? body.payload
       : mergeSectionPatch(previousPayload, body.payload, sections);
+
     const sectionsToWrite = isSplit ? sections : APP_DATA_SECTION_NAMES;
-    sectionsToWrite.forEach(section => writeSectionPayload(ss, section, nextPayload));
+    sectionsToWrite.forEach(section => {
+      writeSectionPayload(ss, section, nextPayload);
+    });
     if (!isSplit) writeStoredPayload(legacySheet, '');
     legacySheet.getRange('A2').setValue('마지막 저장: ' + new Date().toLocaleString('ko-KR'));
     legacySheet.getRange('D1').setValue('split-v1');
@@ -3328,6 +3376,39 @@ function authenticateAdmin(ss, pin) {
   };
 }
 
+function authenticateMemberAppViewer(password) {
+  const configuredPassword = PropertiesService.getScriptProperties()
+    .getProperty(MEMBER_APP_ACCESS_PASSWORD_PROPERTY);
+  if (!configuredPassword || configuredPassword.length < 16) {
+    return jsonResponse({
+      ok: false,
+      code: 'AUTH_NOT_CONFIGURED',
+      message: '관리자가 Apps Script 스크립트 속성에 16자 이상의 조회 비밀번호를 설정해야 합니다.'
+    });
+  }
+  if (String(password || '') !== configuredPassword) {
+    return jsonResponse({ ok: false, code: 'AUTH_FAILED', message: '비밀번호가 올바르지 않습니다.' });
+  }
+
+  const token = Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, '');
+  CacheService.getScriptCache().put(
+    'member-app-view-' + token,
+    'valid',
+    MEMBER_APP_VIEW_TOKEN_TTL_SECONDS
+  );
+  return jsonResponse({
+    ok: true,
+    token: token,
+    expiresAt: Date.now() + MEMBER_APP_VIEW_TOKEN_TTL_SECONDS * 1000
+  });
+}
+
+function isValidAppReadToken(token) {
+  if (!token || typeof token !== 'string') return false;
+  return isValidAdminToken(token) ||
+    CacheService.getScriptCache().get('member-app-view-' + token) === 'valid';
+}
+
 function getOrCreateAdminAuthSheet(ss) {
   let sheet = ss.getSheetByName(ADMIN_AUTH_SHEET_NAME);
   if (!sheet) sheet = ss.insertSheet(ADMIN_AUTH_SHEET_NAME);
@@ -3349,10 +3430,14 @@ function isValidAdminToken(token) {
 }
 
 function normalizeSections(sections) {
-  if (!Array.isArray(sections) || sections.length === 0) throw new Error('부분 저장 영역이 지정되지 않았습니다.');
+  if (!Array.isArray(sections) || sections.length === 0) {
+    throw new Error('부분 저장 영역이 지정되지 않았습니다.');
+  }
   const result = [...new Set(sections)];
   result.forEach(section => {
-    if (!APP_DATA_SECTIONS[section]) throw new Error('알 수 없는 부분 저장 영역입니다: ' + section);
+    if (!APP_DATA_SECTIONS[section]) {
+      throw new Error('알 수 없는 부분 저장 영역입니다: ' + section);
+    }
   });
   return result;
 }
@@ -3361,7 +3446,9 @@ function mergeSectionPatch(current, patch, sections) {
   const merged = Object.assign({}, current);
   sections.forEach(section => {
     APP_DATA_SECTIONS[section].fields.forEach(field => {
-      if (Object.prototype.hasOwnProperty.call(patch, field)) merged[field] = patch[field];
+      if (Object.prototype.hasOwnProperty.call(patch, field)) {
+        merged[field] = patch[field];
+      }
     });
   });
   return merged;
@@ -3394,12 +3481,17 @@ function stableJson(value) {
 function loadFullPayload(ss, legacySheet) {
   let payload;
   if (legacySheet.getRange('D1').getValue() === 'split-v1') {
-    payload = APP_DATA_SECTION_NAMES.reduce((result, section) => Object.assign(result, readSectionPayload(ss, section)), {});
+    payload = APP_DATA_SECTION_NAMES.reduce((result, section) => {
+      const sectionData = readSectionPayload(ss, section);
+      return Object.assign(result, sectionData);
+    }, {});
   } else {
     const raw = readStoredPayload(legacySheet);
     if (!raw) return {};
     payload = JSON.parse(raw);
-    if (!payload || typeof payload !== 'object' || Array.isArray(payload)) throw new Error('앱데이터 저장 형식이 올바르지 않습니다.');
+    if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+      throw new Error('앱데이터 저장 형식이 올바르지 않습니다.');
+    }
   }
   return sanitizeAppPayload(payload);
 }
@@ -3436,8 +3528,12 @@ function readStoredPayload(sheet) {
   const metadata = sheet.getRange('B1:C1').getValues()[0];
   if (metadata[0] !== 'chunked-v1') return sheet.getRange('A1').getValue();
   const count = Number(metadata[1]);
-  if (!Number.isInteger(count) || count < 1) throw new Error('앱데이터 분할 저장 정보가 올바르지 않습니다.');
-  return sheet.getRange(4, 1, count, 1).getValues().map(row => String(row[0] || '')).join('');
+  if (!Number.isInteger(count) || count < 1) {
+    throw new Error('앱데이터 분할 저장 정보가 올바르지 않습니다.');
+  }
+  return sheet.getRange(4, 1, count, 1).getValues()
+    .map(row => String(row[0] || ''))
+    .join('');
 }
 
 function writeStoredPayload(sheet, raw) {
@@ -3450,6 +3546,7 @@ function writeStoredPayload(sheet, raw) {
     if (oldCount > 0) sheet.getRange(4, 1, oldCount, 1).clearContent();
     return;
   }
+
   const chunks = [];
   for (let start = 0; start < raw.length;) {
     let end = Math.min(start + chunkSize, raw.length);
@@ -3458,10 +3555,13 @@ function writeStoredPayload(sheet, raw) {
     chunks.push(raw.slice(start, end));
     start = end;
   }
+
   sheet.getRange(4, 1, chunks.length, 1).setValues(chunks.map(chunk => [chunk]));
   sheet.getRange('B1:C1').setValues([['chunked-v1', chunks.length]]);
   sheet.getRange('A1').clearContent();
-  if (oldCount > chunks.length) sheet.getRange(4 + chunks.length, 1, oldCount - chunks.length, 1).clearContent();
+  if (oldCount > chunks.length) {
+    sheet.getRange(4 + chunks.length, 1, oldCount - chunks.length, 1).clearContent();
+  }
 }
 
 function getOrCreateSheet(ss, name) {
@@ -3482,14 +3582,32 @@ function syncHumanReadableSheets(ss, payload, sections, previousPayload) {
 
 function syncMemberSheet(ss, payload) {
   const sheet = getOrCreateSheet(ss, '회원명단');
-  const headers = ['이름', '성별', '출생연도', '연령대', '급수', '비고', '가입일자', '가입기간(자동)', '연합회원 등록 여부', '시급수', '충남급수', '전국급수', '연락처', '주소', '생년월일', '가입현황', '관리자 비고', '차량번호'];
+  const headers = [
+    '이름', '성별', '출생연도', '연령대', '급수', '비고',
+    '가입일자', '가입기간(자동)', '연합회원 등록 여부',
+    '시급수', '충남급수', '전국급수', '연락처', '주소',
+    '생년월일', '가입현황', '관리자 비고', '차량번호'
+  ];
   const members = Array.isArray(payload.members) ? payload.members : [];
   const rows = members.map(member => [
-    member.name || '', member.gender || '', member.birthYear || '', member.age || '', member.grade || '',
-    member.note || '', member.joinDate || '', calculateMembershipDuration(member.joinDate),
-    member.federationRegistered ? '예' : '아니오', member.cityGrade || '', member.chungnamGrade || '',
-    member.nationalGrade || '', member.phone || '', member.address || '', member.birthDate || '',
-    member.membershipStatus || '', member.adminNote || '', member.vehicleNumber || ''
+    member.name || '',
+    member.gender || '',
+    member.birthYear || '',
+    member.age || '',
+    member.grade || '',
+    member.note || '',
+    member.joinDate || '',
+    calculateMembershipDuration(member.joinDate),
+    member.federationRegistered ? '예' : '아니오',
+    member.cityGrade || '',
+    member.chungnamGrade || '',
+    member.nationalGrade || '',
+    member.phone || '',
+    member.address || '',
+    member.birthDate || '',
+    member.membershipStatus || '',
+    member.adminNote || '',
+    member.vehicleNumber || ''
   ]);
   sheet.clearContents();
   const values = [headers, ...rows];
@@ -3504,11 +3622,17 @@ function syncBracketSheet(ss, payload) {
   if (!dateKey) return;
   const headers = ['생성시각', '코트', '경기유형', '레벨', '게임', '팀A', '팀B', '휴식팀'];
   const rows = [];
-  (Array.isArray(bracket.courts) ? bracket.courts : []).forEach(courtItem => {
+  const courts = Array.isArray(bracket.courts) ? bracket.courts : [];
+  courts.forEach(courtItem => {
     const court = courtItem.court || {};
-    (Array.isArray(courtItem.rounds) ? courtItem.rounds : []).forEach(round => {
-      const teamA = round.teamA ? round.teamA.teamNo + '팀 (' + round.teamA.p1.name + '·' + round.teamA.p2.name + ')' : '';
-      const teamB = round.teamB ? round.teamB.teamNo + '팀 (' + round.teamB.p1.name + '·' + round.teamB.p2.name + ')' : '';
+    const rounds = Array.isArray(courtItem.rounds) ? courtItem.rounds : [];
+    rounds.forEach(round => {
+      const teamA = round.teamA
+        ? round.teamA.teamNo + '팀 (' + round.teamA.p1.name + '·' + round.teamA.p2.name + ')'
+        : '';
+      const teamB = round.teamB
+        ? round.teamB.teamNo + '팀 (' + round.teamB.p1.name + '·' + round.teamB.p2.name + ')'
+        : '';
       const resting = Array.isArray(round.resting)
         ? round.resting.map(team => team.teamNo + '팀(' + team.p1.name + '·' + team.p2.name + ')').join(', ')
         : '';
@@ -3528,7 +3652,9 @@ function replaceScoreRowsForBracket(ss, payload) {
   const rows = [];
   (Array.isArray(bracket.courts) ? bracket.courts : []).forEach(courtItem => {
     const court = courtItem.court || {};
-    (Array.isArray(courtItem.rounds) ? courtItem.rounds : []).forEach(round => rows.push(buildScoreRow(bracket, court, round, scores)));
+    (Array.isArray(courtItem.rounds) ? courtItem.rounds : []).forEach(round => {
+      rows.push(buildScoreRow(bracket, court, round, scores));
+    });
   });
   replaceRowsByDate(getOrCreateSheet(ss, '게임결과'), headers, dateKey, rows);
 }
@@ -3539,6 +3665,7 @@ function updateChangedScoreRows(ss, previousPayload, payload) {
   const changedKeys = [...new Set([...Object.keys(oldScores), ...Object.keys(newScores)])]
     .filter(key => JSON.stringify(oldScores[key]) !== JSON.stringify(newScores[key]));
   if (!changedKeys.length || !payload.generatedBracket) return;
+
   const bracket = payload.generatedBracket;
   const dateKey = toDateKey(bracket.date || bracket.createdAt);
   if (!dateKey) return;
@@ -3548,6 +3675,7 @@ function updateChangedScoreRows(ss, previousPayload, payload) {
   const lastRow = sheet.getLastRow();
   const data = lastRow >= 2 ? sheet.getRange(2, 1, lastRow - 1, 5).getValues() : [];
   const rowsToAppend = [];
+
   changedKeys.forEach(key => {
     const match = key.match(/^c(.+)_r(\d+)$/);
     if (!match) return;
@@ -3559,7 +3687,11 @@ function updateChangedScoreRows(ss, previousPayload, payload) {
     const row = buildScoreRow(bracket, courtItem.court || {}, round, newScores);
     const matchingRows = [];
     data.forEach((existing, index) => {
-      if (toDateKey(existing[0]) === dateKey && String(existing[1] || '') === row[1] && String(existing[4] || '') === row[4]) {
+      if (
+        toDateKey(existing[0]) === dateKey &&
+        String(existing[1] || '') === row[1] &&
+        String(existing[4] || '') === row[4]
+      ) {
         matchingRows.push(index + 2);
       }
     });
@@ -3571,26 +3703,40 @@ function updateChangedScoreRows(ss, previousPayload, payload) {
       sheet.getRange(rowIndex, 7, 1, 4).setValues([[row[6], row[7], row[8], row[9]]]);
     });
   });
-  if (rowsToAppend.length) sheet.getRange(sheet.getLastRow() + 1, 1, rowsToAppend.length, headers.length).setValues(rowsToAppend);
+
+  if (rowsToAppend.length) {
+    sheet.getRange(sheet.getLastRow() + 1, 1, rowsToAppend.length, headers.length).setValues(rowsToAppend);
+  }
 }
 
 function buildScoreRow(bracket, court, round, scores) {
   const key = 'c' + court.id + '_r' + round.round;
   const score = scores[key] || { a: '', b: '' };
-  const teamA = round.teamA ? round.teamA.teamNo + '팀 (' + round.teamA.p1.name + '·' + round.teamA.p2.name + ')' : '';
-  const teamB = round.teamB ? round.teamB.teamNo + '팀 (' + round.teamB.p1.name + '·' + round.teamB.p2.name + ')' : '';
+  const teamA = round.teamA
+    ? round.teamA.teamNo + '팀 (' + round.teamA.p1.name + '·' + round.teamA.p2.name + ')'
+    : '';
+  const teamB = round.teamB
+    ? round.teamB.teamNo + '팀 (' + round.teamB.p1.name + '·' + round.teamB.p2.name + ')'
+    : '';
   let result = '미입력';
   if (score.a !== '' && score.b !== '') {
-    const scoreA = Number(score.a), scoreB = Number(score.b);
+    const scoreA = Number(score.a);
+    const scoreB = Number(score.b);
     if (scoreA > scoreB) result = (round.teamA ? round.teamA.teamNo + '팀 승' : 'A승');
     else if (scoreB > scoreA) result = (round.teamB ? round.teamB.teamNo + '팀 승' : 'B승');
     else result = '무승부';
   }
   return [
-    bracket.createdAt || '', (court.id || '') + '코트', court.type || '', court.level || '',
-    (round.round || '') + '게임', teamA,
-    score.a === '' ? '' : Number(score.a), score.b === '' ? '' : Number(score.b),
-    teamB, result
+    bracket.createdAt || '',
+    (court.id || '') + '코트',
+    court.type || '',
+    court.level || '',
+    (round.round || '') + '게임',
+    teamA,
+    score.a === '' ? '' : Number(score.a),
+    score.b === '' ? '' : Number(score.b),
+    teamB,
+    result
   ];
 }
 
@@ -3601,13 +3747,17 @@ function replaceRowsByDate(sheet, headers, dateKey, newRows) {
   if (lastRow > 0) {
     const existing = sheet.getRange(1, 1, lastRow, lastColumn).getValues();
     const firstCell = String(existing[0][0] || '').trim();
-    const startIndex = firstCell === '생성시각' || firstCell === '날짜' ? 1 : 0;
+    const hasHeader = firstCell === '생성시각' || firstCell === '날짜';
     const hasLegacyBracketDateColumn = firstCell === '날짜' && headers.length === 8;
+    const startIndex = hasHeader ? 1 : 0;
     for (let i = startIndex; i < existing.length; i++) {
       const row = existing[i];
+      const rowDate = toDateKey(row[0]);
       const hasValues = row.some(value => value !== '' && value !== null && value !== undefined);
-      if (hasValues && toDateKey(row[0]) !== dateKey) {
-        preserved.push(hasLegacyBracketDateColumn ? row.slice(1, headers.length + 1) : row.slice(0, headers.length));
+      if (hasValues && rowDate !== dateKey) {
+        preserved.push(hasLegacyBracketDateColumn
+          ? row.slice(1, headers.length + 1)
+          : row.slice(0, headers.length));
       }
     }
   }
@@ -3623,13 +3773,18 @@ function ensureHeader(sheet, headers) {
 function calculateMembershipDuration(joinDate) {
   const match = String(joinDate || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
   if (!match) return '';
-  const year = Number(match[1]), month = Number(match[2]), day = Number(match[3]);
+
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
   const now = new Date();
   let months = (now.getFullYear() - year) * 12 + now.getMonth() + 1 - month;
   const anniversaryDay = Math.min(day, new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate());
   if (now.getDate() < anniversaryDay) months -= 1;
   if (months < 0) return '가입 예정';
-  const years = Math.floor(months / 12), remainingMonths = months % 12;
+
+  const years = Math.floor(months / 12);
+  const remainingMonths = months % 12;
   return years > 0 ? years + '년 ' + remainingMonths + '개월' : remainingMonths + '개월';
 }
 
@@ -3645,7 +3800,8 @@ function toDateKey(value) {
 
 function jsonResponse(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
-}`;
+}
+`;
 
 if (!state.cloudConfig) {
   state.cloudConfig = { scriptUrl: EMBEDDED_SCRIPT_URL };
@@ -3666,6 +3822,57 @@ function clearAdminSession() {
   sessionStorage.removeItem(ADMIN_SESSION_KEY);
   sessionStorage.removeItem(ADMIN_AUTH_TOKEN_KEY);
   sessionStorage.removeItem(ADMIN_AUTH_EXPIRES_KEY);
+}
+
+function getMemberAppViewToken() {
+  if (isAdminUnlocked()) return sessionStorage.getItem(ADMIN_AUTH_TOKEN_KEY) || '';
+  const token = sessionStorage.getItem(MEMBER_VIEW_TOKEN_KEY) || '';
+  const expiresAt = Number(sessionStorage.getItem(MEMBER_VIEW_EXPIRES_KEY));
+  if (token && Number.isFinite(expiresAt) && Date.now() < expiresAt) return token;
+  sessionStorage.removeItem(MEMBER_VIEW_TOKEN_KEY);
+  sessionStorage.removeItem(MEMBER_VIEW_EXPIRES_KEY);
+  return '';
+}
+
+function openViewerAccessModal(message = '') {
+  _autoRefreshActive = false;
+  clearAutoRefreshTimers();
+  const status = document.getElementById('viewerAccessStatus');
+  const input = document.getElementById('viewerAccessPassword');
+  if (status) status.textContent = message;
+  const modal = document.getElementById('viewerAccessModal');
+  if (modal) modal.classList.add('open');
+  setTimeout(() => input && input.focus(), 50);
+}
+
+async function verifyViewerAccess() {
+  const input = document.getElementById('viewerAccessPassword');
+  const status = document.getElementById('viewerAccessStatus');
+  const url = getGoogleScriptUrl();
+  if (!url) {
+    if (status) status.textContent = 'Apps Script 웹 앱 URL을 먼저 설정해주세요.';
+    return;
+  }
+  if (status) status.textContent = '비밀번호를 확인하고 있습니다.';
+  try {
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ action: 'authenticateViewer', password: input ? input.value : '' })
+    });
+    const data = await response.json();
+    if (!data || !data.ok || !data.token || !data.expiresAt) {
+      throw new Error((data && data.message) || '조회 비밀번호를 확인해주세요.');
+    }
+    sessionStorage.setItem(MEMBER_VIEW_TOKEN_KEY, data.token);
+    sessionStorage.setItem(MEMBER_VIEW_EXPIRES_KEY, String(data.expiresAt));
+    if (input) input.value = '';
+    document.getElementById('viewerAccessModal').classList.remove('open');
+    await startGoogleSyncAndAutoRefresh();
+  } catch (error) {
+    if (status) status.textContent = error.message || '인증에 실패했습니다.';
+    if (input) { input.value = ''; input.focus(); }
+  }
 }
 
 function applyAdminRoleUI() {
@@ -3848,10 +4055,11 @@ function canonicalizeJsonValue(value) {
 }
 
 async function verifyGoogleDriveSave(url, expectedPayload) {
-  const sep = url.includes('?') ? '&' : '?';
-  const res = await fetch(`${url}${sep}action=load&_t=${Date.now()}`, {
-    method: 'GET',
-    cache: 'no-store'
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    cache: 'no-store',
+    body: JSON.stringify({ action: 'load', authToken: getMemberAppViewToken() })
   });
   if (!res.ok) throw new Error(`저장 확인 요청 실패 (HTTP ${res.status})`);
 
@@ -4099,6 +4307,10 @@ function normalizeSheetRowsToPayload(data) {
 }
 
 async function syncFromGoogleSheet(silent = false) {
+  if (!getMemberAppViewToken()) {
+    openViewerAccessModal();
+    return;
+  }
   const url = getGoogleScriptUrl();
   if (!url) {
     hideAppWhenDriveUnavailable('');
@@ -4129,11 +4341,15 @@ async function syncFromGoogleSheet(silent = false) {
     if (!_driveDataLoaded) {
       updateCloudMsg('구글 드라이브에서 데이터 불러오는 중...');
     }
-    const sep = url.includes('?') ? '&' : '?';
-    const fetchOpts = { method: 'GET', cache: 'no-store' };
+    const fetchOpts = {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      cache: 'no-store',
+      body: JSON.stringify({ action: 'load', authToken: getMemberAppViewToken() })
+    };
     if (controller) fetchOpts.signal = controller.signal;
 
-    const res = await fetch(`${url}${sep}action=load&_t=${Date.now()}`, fetchOpts);
+    const res = await fetch(url, fetchOpts);
     clearTimeout(timeoutId);
     if (settled) return;
     settled = true;
@@ -4149,6 +4365,12 @@ async function syncFromGoogleSheet(silent = false) {
       throw new Error('웹 앱 응답 형식 오류');
     }
     if (!data || !data.ok) {
+      if (data && data.code === 'AUTH_REQUIRED') {
+        sessionStorage.removeItem(MEMBER_VIEW_TOKEN_KEY);
+        sessionStorage.removeItem(MEMBER_VIEW_EXPIRES_KEY);
+        openViewerAccessModal('인증이 만료되었습니다. 다시 입력해주세요.');
+        return;
+      }
       throw new Error((data && data.message) || '불러오기 실패');
     }
 
@@ -4551,6 +4773,10 @@ function forceRefreshCurrentViewAfterInitialSync() {
 }
 
 async function startGoogleSyncAndAutoRefresh() {
+  if (!getMemberAppViewToken()) {
+    openViewerAccessModal();
+    return;
+  }
   const currentUrl = getGoogleScriptUrl();
   if (!currentUrl) {
     hideAppWhenDriveUnavailable('');
@@ -4565,6 +4791,7 @@ async function startGoogleSyncAndAutoRefresh() {
 
   updateCloudMsg('구글 드라이브 동기화 실행 중...');
   await syncFromGoogleSheet(true);
+  if (!getMemberAppViewToken()) return;
 
   // 동기화가 끝난 다음 브라우저가 화면을 그릴 시점에 최초 1회 강제 갱신
   // (초기 화면이 비어 보이고 메뉴 이동 후에야 나타나는 현상 방지)

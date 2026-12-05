@@ -300,6 +300,15 @@
     .guest-fields label { display: grid; gap: 5px; font-size: 0.84rem; font-weight: 700; }
     .guest-fields select { width: 100%; }
     .guest-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+    .attendance-auth-dialog { width: min(420px, calc(100% - 28px)); border: 1px solid #cbd5e1; border-radius: 14px; padding: 22px; color: #172033; box-shadow: 0 18px 50px rgb(15 23 42 / 25%); }
+    .attendance-auth-dialog::backdrop { background: rgb(15 23 42 / 55%); }
+    .attendance-auth-dialog h2 { margin: 0 0 8px; font-size: 1.2rem; }
+    .attendance-auth-dialog p { margin: 0 0 14px; color: #64748b; font-size: .88rem; line-height: 1.5; }
+    .attendance-auth-fields { display: grid; gap: 8px; }
+    .attendance-auth-fields label { font-size: .84rem; font-weight: 700; }
+    .attendance-auth-fields input { width: 100%; }
+    .attendance-auth-status { min-height: 1.3em; margin-top: 10px; color: #b91c1c; font-size: .82rem; }
+    .attendance-auth-dialog .button { width: 100%; margin-top: 10px; }
 
     .empty-state {
       grid-column: 1 / -1;
@@ -885,6 +894,19 @@
     </div>
   </div>
 
+  <dialog id="attendanceAuthDialog" class="attendance-auth-dialog">
+    <form id="attendanceAuthForm">
+      <h2>출석 정보 인증</h2>
+      <p>처음 갱신하려면 관리자에게 받은 접근 비밀번호를 입력해주세요. 인증은 이 탭에서 최대 6시간 유지됩니다.</p>
+      <div class="attendance-auth-fields">
+        <label for="attendanceAccessPassword">접근 비밀번호</label>
+        <input id="attendanceAccessPassword" type="password" autocomplete="current-password" minlength="16" required />
+      </div>
+      <div id="attendanceAuthStatus" class="attendance-auth-status" role="status" aria-live="polite"></div>
+      <button class="button button-primary" type="submit">인증 후 갱신</button>
+    </form>
+  </dialog>
+
   <dialog id="guestDialog" class="guest-dialog">
     <form id="guestForm">
       <h2>가상 게스트(대타) 추가</h2>
@@ -926,6 +948,10 @@
   <script>
     const DAILY_ATTENDANCE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbz77CHE9MHN7BJb4MrJ8lBw6wRFYSF73Ca3DTOOfTkhHFrOAIgIIZhpiWk_j6zpi56H/exec';
     const SYNC_INTERVAL_MS = 60000;
+    const ATTENDANCE_AUTH_TOKEN_KEY = 'dailyAttendanceAuthToken.v1';
+    const ATTENDANCE_AUTH_EXPIRES_KEY = 'dailyAttendanceAuthExpires.v1';
+    let memoryAttendanceAuthToken = '';
+    let memoryAttendanceAuthExpiresAt = 0;
     const SCREEN_PREFERENCES_KEY = 'dailyAttendanceScreenPreferences.v1';
     const state = {
       members: [],
@@ -983,7 +1009,11 @@
     const guestDialogStatus = document.getElementById('guestDialogStatus');
     const syncOverlay = document.getElementById('syncOverlay');
     const syncOverlayMessage = document.getElementById('syncOverlayMessage');
-    let autoRefreshActive = true;
+    const attendanceAuthDialog = document.getElementById('attendanceAuthDialog');
+    const attendanceAuthForm = document.getElementById('attendanceAuthForm');
+    const attendanceAccessPassword = document.getElementById('attendanceAccessPassword');
+    const attendanceAuthStatus = document.getElementById('attendanceAuthStatus');
+    let autoRefreshActive = false;
     let secondsUntilNextRefresh = 60;
     let lastRefreshTime = '';
     let lastRefreshFailed = false;
@@ -2047,17 +2077,128 @@
       }
     }
 
+    function getDailyAttendanceAuthToken() {
+      if (memoryAttendanceAuthToken && Date.now() < memoryAttendanceAuthExpiresAt) {
+        return memoryAttendanceAuthToken;
+      }
+      let token = '';
+      let expiresAt = 0;
+      try {
+        token = sessionStorage.getItem(ATTENDANCE_AUTH_TOKEN_KEY) || '';
+        expiresAt = Number(sessionStorage.getItem(ATTENDANCE_AUTH_EXPIRES_KEY));
+      } catch (error) {
+        token = '';
+      }
+      if (token && Number.isFinite(expiresAt) && Date.now() < expiresAt) return token;
+      try {
+        sessionStorage.removeItem(ATTENDANCE_AUTH_TOKEN_KEY);
+        sessionStorage.removeItem(ATTENDANCE_AUTH_EXPIRES_KEY);
+      } catch (error) {
+        // Session storage may be disabled; authentication can still be entered for this page load.
+      }
+      return '';
+    }
+
+    function openAttendanceAuthDialog(message = '') {
+      autoRefreshActive = false;
+      if (autoRefreshTimerId !== null) clearTimeout(autoRefreshTimerId);
+      autoRefreshTimerId = null;
+      state.members = [];
+      state.checkedInIds.clear();
+      state.allocationPausedIds.clear();
+      state.attendanceEvents = {};
+      state.dailyGames = [];
+      state.manualGameSettings = { priorityPlayerIds: [], partnerIds: [], partnerScope: '' };
+      renderAttendance();
+      renderDailyBracket();
+      renderMatchups();
+      monthlyTableWrap.replaceChildren();
+      winRateList.replaceChildren();
+      attendanceAuthStatus.textContent = message;
+      if (!attendanceAuthDialog.open) attendanceAuthDialog.showModal();
+      window.setTimeout(() => attendanceAccessPassword.focus(), 0);
+    }
+
+    function buildDailyAttendanceRequestBody(request) {
+      if (request.action === 'authenticate') return JSON.stringify(request);
+      const authToken = getDailyAttendanceAuthToken();
+      if (!authToken) {
+        openAttendanceAuthDialog('접근 비밀번호를 입력한 뒤 다시 갱신해주세요.');
+        throw new Error('출석 정보 인증이 필요합니다.');
+      }
+      return JSON.stringify(Object.assign({}, request, { authToken: authToken }));
+    }
+
+    async function parseDailyAttendanceResponse(response) {
+      let payload;
+      try {
+        payload = await response.json();
+      } catch (error) {
+        throw new Error('Apps Script 응답을 읽을 수 없습니다. 웹 앱 배포 URL과 접근 권한을 확인해주세요.');
+      }
+      if (payload && payload.code === 'AUTH_REQUIRED') {
+        memoryAttendanceAuthToken = '';
+        memoryAttendanceAuthExpiresAt = 0;
+        try {
+          sessionStorage.removeItem(ATTENDANCE_AUTH_TOKEN_KEY);
+          sessionStorage.removeItem(ATTENDANCE_AUTH_EXPIRES_KEY);
+        } catch (error) {}
+        openAttendanceAuthDialog('인증이 만료되었습니다. 비밀번호를 다시 입력해주세요.');
+        throw new Error('인증이 만료되었습니다. 다시 인증해주세요.');
+      }
+      return payload;
+    }
+
+    async function submitAttendanceAccessPassword(event) {
+      event.preventDefault();
+      attendanceAuthStatus.textContent = '비밀번호를 확인하고 있습니다.';
+      const password = attendanceAccessPassword.value;
+      try {
+        const body = JSON.stringify({ action: 'authenticate', password: password });
+        const response = await fetch(DAILY_ATTENDANCE_SCRIPT_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: body,
+          cache: 'no-store'
+        });
+        const payload = await parseDailyAttendanceResponse(response);
+        if (!response.ok || !payload || !payload.ok || !payload.token || !payload.expiresAt) {
+          throw new Error((payload && payload.message) || '인증에 실패했습니다.');
+        }
+        memoryAttendanceAuthToken = payload.token;
+        memoryAttendanceAuthExpiresAt = Number(payload.expiresAt);
+        try {
+          sessionStorage.setItem(ATTENDANCE_AUTH_TOKEN_KEY, payload.token);
+          sessionStorage.setItem(ATTENDANCE_AUTH_EXPIRES_KEY, String(payload.expiresAt));
+        } catch (error) {
+          // Keep the session token in memory for this page load if storage is blocked.
+        }
+        attendanceAuthForm.reset();
+        attendanceAuthStatus.textContent = '';
+        attendanceAuthDialog.close();
+        autoRefreshActive = true;
+        await loadAttendance(true);
+        if (!document.getElementById('winRatesPanel').hidden) {
+          loadPartnerWinRates(winRateMemberSelect.value);
+        }
+      } catch (error) {
+        attendanceAuthStatus.textContent = error.message || '인증에 실패했습니다.';
+      }
+    }
+
     async function loadPartnerWinRates(memberId = '') {
       const requestId = ++winRateRequestId;
       winRateSummary.textContent = '승률 기록을 불러오는 중입니다.';
       winRateList.replaceChildren();
       try {
-        const separator = DAILY_ATTENDANCE_SCRIPT_URL.includes('?') ? '&' : '?';
-        const response = await fetch(
-          `${DAILY_ATTENDANCE_SCRIPT_URL}${separator}action=partnerWinRates&memberId=${encodeURIComponent(memberId)}&_=${Date.now()}`,
-          { cache: 'no-store' }
-        );
-        const payload = await response.json();
+        const body = buildDailyAttendanceRequestBody({ action: 'partnerWinRates', memberId: memberId });
+        const response = await fetch(DAILY_ATTENDANCE_SCRIPT_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: body,
+          cache: 'no-store'
+        });
+        const payload = await parseDailyAttendanceResponse(response);
         if (!response.ok || !payload || !payload.ok) {
           throw new Error((payload && payload.message) || `승률 조회에 실패했습니다 (HTTP ${response.status}).`);
         }
@@ -2308,19 +2449,16 @@
     }
 
     async function fetchAttendanceSnapshot(date) {
-      const separator = DAILY_ATTENDANCE_SCRIPT_URL.includes('?') ? '&' : '?';
-      const response = await fetch(
-        `${DAILY_ATTENDANCE_SCRIPT_URL}${separator}action=load&date=${encodeURIComponent(date)}&_=${Date.now()}`,
-        { method: 'GET', cache: 'no-store' }
-      );
+      const body = buildDailyAttendanceRequestBody({ action: 'load', date: date });
+      const response = await fetch(DAILY_ATTENDANCE_SCRIPT_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: body,
+        cache: 'no-store'
+      });
       if (!response.ok) throw new Error(`회원 목록 요청에 실패했습니다 (HTTP ${response.status}).`);
 
-      let payload;
-      try {
-        payload = await response.json();
-      } catch {
-        throw new Error('Apps Script 응답을 읽을 수 없습니다. 웹 앱 배포 URL을 확인해주세요.');
-      }
+      const payload = await parseDailyAttendanceResponse(response);
       if (!payload || !payload.ok) {
         throw new Error((payload && payload.message) || '출석 정보를 불러오지 못했습니다.');
       }
@@ -2420,14 +2558,16 @@
       if (!silent) beginSyncOverlay(`${month} 출석 기록을 불러오고 있습니다.`);
       if (!silent) recordStatus.textContent = `${month} 출석 기록을 불러오는 중…`;
 
-      const separator = DAILY_ATTENDANCE_SCRIPT_URL.includes('?') ? '&' : '?';
       try {
-        const response = await fetch(
-          `${DAILY_ATTENDANCE_SCRIPT_URL}${separator}action=month&month=${encodeURIComponent(month)}&_=${Date.now()}`,
-          { method: 'GET', cache: 'no-store' }
-        );
+        const body = buildDailyAttendanceRequestBody({ action: 'month', month: month });
+        const response = await fetch(DAILY_ATTENDANCE_SCRIPT_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: body,
+          cache: 'no-store'
+        });
         if (!response.ok) throw new Error(`월별 기록 요청에 실패했습니다 (HTTP ${response.status}).`);
-        const payload = await response.json();
+        const payload = await parseDailyAttendanceResponse(response);
         if (!payload || !payload.ok) {
           throw new Error((payload && payload.message) || '월별 출석 기록을 불러오지 못했습니다.');
         }
@@ -2488,6 +2628,11 @@
       dateInput.max = seoulDateString();
       bracketDateInput.max = dateInput.max;
       matchupDateInput.max = dateInput.max;
+      if (!getDailyAttendanceAuthToken()) {
+        openAttendanceAuthDialog();
+        return;
+      }
+      autoRefreshActive = true;
       if (state.isLoading) return;
       if (state.pendingIds.size) {
         scheduleNextRefresh(1000);
@@ -2578,7 +2723,7 @@
     }
 
     async function saveAttendance(memberId, checkedIn, date) {
-      const body = JSON.stringify({
+      const body = buildDailyAttendanceRequestBody({
         action: 'setAttendance',
         date,
         memberId,
@@ -2632,7 +2777,7 @@
 
       let result;
       try {
-        result = await response.json();
+        result = await parseDailyAttendanceResponse(response);
       } catch {
         if (await verifyAttendanceWrite(date, memberId, checkedIn)) return null;
         throw new Error('저장 응답을 확인할 수 없습니다. Apps Script 배포 권한과 URL을 확인해주세요.');
@@ -2644,7 +2789,7 @@
     }
 
     async function postGuestMutation(request, isApplied) {
-      const body = JSON.stringify(request);
+      const body = buildDailyAttendanceRequestBody(request);
       let response;
       try {
         response = await fetch(DAILY_ATTENDANCE_SCRIPT_URL, {
@@ -2673,7 +2818,7 @@
 
       let result;
       try {
-        result = await response.json();
+        result = await parseDailyAttendanceResponse(response);
       } catch {
         const snapshot = await fetchAttendanceSnapshot(request.date);
         if (isApplied(snapshot)) return null;
@@ -2686,7 +2831,7 @@
     }
 
     async function postDailyGameMutation(request, isApplied) {
-      const body = JSON.stringify(request);
+      const body = buildDailyAttendanceRequestBody(request);
       let response;
       try {
         response = await fetch(DAILY_ATTENDANCE_SCRIPT_URL, {
@@ -2715,7 +2860,7 @@
 
       let result;
       try {
-        result = await response.json();
+        result = await parseDailyAttendanceResponse(response);
       } catch {
         const snapshot = await fetchAttendanceSnapshot(request.date);
         if (isApplied(snapshot)) return null;
@@ -2950,6 +3095,7 @@
     document.querySelectorAll('.tab-button').forEach(button => {
       button.addEventListener('click', () => setActiveTab(button.dataset.tab));
     });
+    attendanceAuthForm.addEventListener('submit', submitAttendanceAccessPassword);
     matchupMemberSelect.addEventListener('change', () => {
       selectedMatchupMemberId = matchupMemberSelect.value;
       renderMatchups();

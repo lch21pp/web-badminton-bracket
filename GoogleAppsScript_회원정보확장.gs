@@ -8,8 +8,10 @@ const APP_DATA_SECTIONS = {
 };
 const APP_DATA_SECTION_NAMES = Object.keys(APP_DATA_SECTIONS);
 const ADMIN_AUTH_SHEET_NAME = '앱데이터_인증';
-const INITIAL_ADMIN_PIN_PREFIX = 'Xkdwjd';
+const INITIAL_ADMIN_PIN_PREFIX = '';
 const ADMIN_AUTH_TOKEN_TTL_SECONDS = 21600;
+const MEMBER_APP_ACCESS_PASSWORD_PROPERTY = 'MEMBER_APP_ACCESS_PASSWORD';
+const MEMBER_APP_VIEW_TOKEN_TTL_SECONDS = 21600;
 
 function doGet(e) {
   return handleRequest(e);
@@ -21,10 +23,40 @@ function doPost(e) {
 
 function handleRequest(e) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
-  const legacySheet = getOrCreateSheet(ss, '앱데이터');
-  const action = (e && e.parameter && e.parameter.action) || '';
+  const queryAction = (e && e.parameter && e.parameter.action) || '';
+  let body = {};
+  if (e && e.postData && e.postData.contents) {
+    try {
+      body = JSON.parse(e.postData.contents);
+    } catch (error) {
+      return jsonResponse({ ok: false, message: '요청 데이터가 올바른 JSON 형식이 아닙니다.' });
+    }
+  }
+  const action = body.action || queryAction;
+
+  if (action === 'authenticateViewer') {
+    return authenticateMemberAppViewer(body.password);
+  }
+
+  if (action === 'authenticate') {
+    const lock = LockService.getScriptLock();
+    lock.waitLock(15000);
+    try {
+      return jsonResponse(authenticateAdmin(ss, body.pin));
+    } finally {
+      lock.releaseLock();
+    }
+  }
 
   if (action === 'load') {
+    if (!isValidAppReadToken(body.authToken)) {
+      return jsonResponse({
+        ok: false,
+        code: 'AUTH_REQUIRED',
+        message: '처음 데이터를 불러오기 전에 조회 비밀번호를 입력해주세요.'
+      });
+    }
+    const legacySheet = getOrCreateSheet(ss, '앱데이터');
     const lock = LockService.getScriptLock();
     lock.waitLock(15000);
     try {
@@ -35,20 +67,7 @@ function handleRequest(e) {
     }
   }
 
-  let body = {};
-  if (e && e.postData && e.postData.contents) {
-    body = JSON.parse(e.postData.contents);
-  }
-  if (body.action === 'authenticate') {
-    const lock = LockService.getScriptLock();
-    lock.waitLock(15000);
-    try {
-      return jsonResponse(authenticateAdmin(ss, body.pin));
-    } finally {
-      lock.releaseLock();
-    }
-  }
-  if (body.action !== 'save' && body.action !== 'patch') {
+  if (action !== 'save' && action !== 'patch') {
     return jsonResponse({ ok: false, message: '알 수 없는 요청입니다.' });
   }
   if (!isValidAdminToken(body.authToken)) {
@@ -62,6 +81,7 @@ function handleRequest(e) {
     throw new Error('저장 데이터 형식이 올바르지 않습니다.');
   }
 
+  const legacySheet = getOrCreateSheet(ss, '앱데이터');
   const lock = LockService.getScriptLock();
   lock.waitLock(15000);
   try {
@@ -108,6 +128,39 @@ function authenticateAdmin(ss, pin) {
     token: token,
     expiresAt: Date.now() + ADMIN_AUTH_TOKEN_TTL_SECONDS * 1000
   };
+}
+
+function authenticateMemberAppViewer(password) {
+  const configuredPassword = PropertiesService.getScriptProperties()
+    .getProperty(MEMBER_APP_ACCESS_PASSWORD_PROPERTY);
+  if (!configuredPassword || configuredPassword.length < 16) {
+    return jsonResponse({
+      ok: false,
+      code: 'AUTH_NOT_CONFIGURED',
+      message: '관리자가 Apps Script 스크립트 속성에 16자 이상의 조회 비밀번호를 설정해야 합니다.'
+    });
+  }
+  if (String(password || '') !== configuredPassword) {
+    return jsonResponse({ ok: false, code: 'AUTH_FAILED', message: '비밀번호가 올바르지 않습니다.' });
+  }
+
+  const token = Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, '');
+  CacheService.getScriptCache().put(
+    'member-app-view-' + token,
+    'valid',
+    MEMBER_APP_VIEW_TOKEN_TTL_SECONDS
+  );
+  return jsonResponse({
+    ok: true,
+    token: token,
+    expiresAt: Date.now() + MEMBER_APP_VIEW_TOKEN_TTL_SECONDS * 1000
+  });
+}
+
+function isValidAppReadToken(token) {
+  if (!token || typeof token !== 'string') return false;
+  return isValidAdminToken(token) ||
+    CacheService.getScriptCache().get('member-app-view-' + token) === 'valid';
 }
 
 function getOrCreateAdminAuthSheet(ss) {

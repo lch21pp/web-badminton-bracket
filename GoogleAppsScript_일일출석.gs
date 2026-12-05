@@ -14,15 +14,21 @@ const DAILY_GAME_MANUAL_SETTINGS_HEADERS = ['날짜', '다음게임선수ID목�
 const DAILY_GAME_ALLOCATION_PAUSE_SHEET_NAME = '일일대진_배정대기';
 const DAILY_GAME_ALLOCATION_PAUSE_HEADERS = ['날짜', '회원ID', '변경시각'];
 const DAILY_GAME_COURT_NUMBERS = [1, 2, 3, 4];
+const DAILY_ATTENDANCE_PASSWORD_PROPERTY = 'DAILY_ATTENDANCE_ACCESS_PASSWORD';
+const DAILY_ATTENDANCE_AUTH_TOKEN_TTL_SECONDS = 21600;
 // Leave blank only when this project is bound to the target spreadsheet.
 const DAILY_ATTENDANCE_SPREADSHEET_ID = '14Cy3hYW6msND1i0-AN--IpqnY5cpfRzIJwdB09vtmps';
 
 function doGet(e) {
+  return attendanceAuthRequiredResponse();
+}
+
+function getDailyAttendanceReadResponse(request) {
   try {
-    const action = e && e.parameter ? e.parameter.action : '';
+    const action = request.action;
     const spreadsheet = getAttendanceSpreadsheet();
     if (action === 'load') {
-      const date = normalizeAttendanceDate(e.parameter.date);
+      const date = normalizeAttendanceDate(request.date);
       const regularMembers = getAttendanceMembers(spreadsheet);
       const guests = getDailyVirtualGuests(spreadsheet, date);
       const members = regularMembers.concat(guests);
@@ -43,14 +49,14 @@ function doGet(e) {
       });
     }
     if (action === 'month') {
-      const month = normalizeAttendanceMonth(e.parameter.month);
+      const month = normalizeAttendanceMonth(request.month);
       return attendanceJsonResponse(Object.assign(
         { ok: true, month: month },
         getMonthlyAttendance(spreadsheet, month, getAttendanceMembers(spreadsheet))
       ));
     }
     if (action === 'partnerWinRates') {
-      const memberId = String(e.parameter.memberId || '').trim();
+      const memberId = String(request.memberId || '').trim();
       return attendanceJsonResponse(Object.assign(
         { ok: true },
         getDailyPartnerWinRates(spreadsheet, memberId)
@@ -72,6 +78,16 @@ function doPost(e) {
     request = JSON.parse(raw || '{}');
   } catch (error) {
     return attendanceJsonResponse({ ok: false, message: '요청 데이터가 올바른 JSON 형식이 아닙니다.' });
+  }
+
+  if (request.action === 'authenticate') {
+    return authenticateDailyAttendance(request.password);
+  }
+  if (!isValidDailyAttendanceToken(request.authToken)) {
+    return attendanceAuthRequiredResponse();
+  }
+  if (['load', 'month', 'partnerWinRates'].includes(request.action)) {
+    return getDailyAttendanceReadResponse(request);
   }
 
   if (request.action === 'addVirtualGuest') {
@@ -2537,6 +2553,46 @@ function normalizeAttendanceDate(value) {
     throw new Error('유효하지 않은 날짜입니다.');
   }
   return text;
+}
+
+function authenticateDailyAttendance(password) {
+  const configuredPassword = PropertiesService.getScriptProperties()
+    .getProperty(DAILY_ATTENDANCE_PASSWORD_PROPERTY);
+  if (!configuredPassword || configuredPassword.length < 16) {
+    return attendanceJsonResponse({
+      ok: false,
+      code: 'AUTH_NOT_CONFIGURED',
+      message: '관리자가 Apps Script 스크립트 속성에 16자 이상의 접근 비밀번호를 설정해야 합니다.'
+    });
+  }
+  if (String(password || '') !== configuredPassword) {
+    return attendanceJsonResponse({ ok: false, code: 'AUTH_FAILED', message: '비밀번호가 올바르지 않습니다.' });
+  }
+
+  const token = Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, '');
+  CacheService.getScriptCache().put(
+    'daily-attendance-auth-' + token,
+    'valid',
+    DAILY_ATTENDANCE_AUTH_TOKEN_TTL_SECONDS
+  );
+  return attendanceJsonResponse({
+    ok: true,
+    token: token,
+    expiresAt: Date.now() + DAILY_ATTENDANCE_AUTH_TOKEN_TTL_SECONDS * 1000
+  });
+}
+
+function isValidDailyAttendanceToken(token) {
+  if (!token || typeof token !== 'string') return false;
+  return CacheService.getScriptCache().get('daily-attendance-auth-' + token) === 'valid';
+}
+
+function attendanceAuthRequiredResponse() {
+  return attendanceJsonResponse({
+    ok: false,
+    code: 'AUTH_REQUIRED',
+    message: '처음 갱신하기 전에 접근 비밀번호를 입력해주세요.'
+  });
 }
 
 function attendanceJsonResponse(value) {
