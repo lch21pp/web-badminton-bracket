@@ -34,17 +34,14 @@
   header {
     background: linear-gradient(135deg, #10513d, #176b50);
     color: white;
-    padding: 16px 24px;
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: center;
-    gap: 12px;
+    padding: 22px max(18px, calc((100% - 1120px) / 2));
     box-shadow: 0 2px 8px rgba(0,0,0,0.12);
   }
+  .header-inner { width: 100%; max-width: 1120px; margin: 0 auto; }
+  .header-main-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
   header h1 {
     margin: 0;
-    font-size: 1.3rem;
+    font-size: clamp(1.35rem, 3vw, 1.8rem);
     display: flex;
     align-items: center;
     gap: 8px;
@@ -71,31 +68,41 @@
   .home-link:hover, .home-link:focus-visible { background: #ffffff30; }
   @media print { .home-link { display: none !important; } }
   .tabs {
+    width: min(1280px, 100%);
     display: flex;
-    background: white;
-    border-bottom: 2px solid var(--border);
-    padding: 0 20px;
-    gap: 4px;
+    flex-wrap: nowrap;
+    gap: 8px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    margin: 20px auto 16px;
+    padding: 6px 16px;
+    background: var(--bg);
+    scrollbar-width: none;
     position: sticky;
     top: 0;
-    z-index: 20;
+    z-index: 100;
   }
+  .tabs::-webkit-scrollbar { display: none; }
   .tab-btn {
-    border: none;
-    background: none;
-    padding: 14px 20px;
-    font-size: 0.98rem;
+    flex: 0 0 auto;
+    white-space: nowrap;
+    min-height: 40px;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 8px 13px;
+    background: #fff;
+    font: inherit;
     font-weight: 700;
-    color: var(--muted);
+    color: #334155;
     cursor: pointer;
-    border-bottom: 3px solid transparent;
-    margin-bottom: -2px;
-    transition: 0.15s;
+    transition: background-color .15s, border-color .15s, color .15s;
   }
   .tab-btn.active {
-    color: var(--primary);
-    border-bottom-color: var(--primary);
+    border-color: var(--primary);
+    background: var(--primary);
+    color: #fff;
   }
+  .tab-btn:focus-visible { outline: 3px solid #9bcab2; outline-offset: 2px; }
   .container {
     max-width: 1280px;
     margin: 20px auto;
@@ -668,15 +675,24 @@
   }
 
   .cloud-sync-bar {
-    background: #ffffff;
-    border-bottom: 1.5px solid #dce8e1;
-    padding: 9px 20px;
+    width: min(1280px, 100%);
+    margin: 0 auto;
+    padding: 12px 16px;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: 10px;
   }
+  .cloud-sync-status-row, .cloud-sync-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  .cloud-sync-status-row { flex: 1 1 360px; }
+  .cloud-sync-actions { flex: 1 1 520px; justify-content: flex-end; }
   .cloud-status-pill {
     display: inline-flex;
     align-items: center;
@@ -717,6 +733,26 @@
 
   @media print {
     .cloud-sync-bar { display: none !important; }
+  }
+
+  @media (max-width: 640px) {
+    header { padding: 18px 14px; }
+    .header-main-row { align-items: flex-start; flex-direction: column; }
+    .header-main-row > div:first-child { width: 100%; align-items: flex-start !important; }
+    header h1 { font-size: 1.25rem; }
+    #headerExportBar { width: 100%; }
+    #headerExportBar .btn { flex: 1 1 calc(50% - 6px); justify-content: center; }
+    .tabs { width: calc(100% - 24px); gap: 6px; margin-top: 12px; padding: 6px 14px; }
+    .tab-btn { min-height: 40px; padding: 8px 10px; font-size: .82rem; }
+    .cloud-sync-bar { width: calc(100% - 24px); align-items: stretch; padding: 8px 14px 12px; }
+    .cloud-sync-status-row { flex: 1 1 100%; align-items: flex-start; }
+    #cloudSyncMsg { flex: 1 1 100%; font-size: .78rem !important; }
+    .cloud-sync-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); justify-content: stretch; gap: 6px; }
+    .cloud-sync-actions .btn { min-width: 0; min-height: 40px; justify-content: center; padding: 8px 6px; font-size: .76rem; white-space: normal; }
+    .container { width: 100%; margin: 12px auto; padding: 0 12px 40px; }
+    .card { padding: 14px; border-radius: 14px; }
+    .card-title { font-size: 1rem; }
+    .contact-footer { margin-top: 18px; padding: 16px; }
   }
 
 
@@ -775,34 +811,40 @@
 <body>
 
 <header>
+  <div class="header-inner">
   <div style="display:flex; flex-wrap:wrap; align-items:center; gap:10px;">
-    <a class="home-link" href="index.html">← 메인 페이지</a>
-    <h1>🏸 배드민턴 월례모임 대진표 프로그램</h1>
-    <div id="headerExportBar" class="admin-only-control" style="display:flex; flex-wrap:wrap; align-items:center; gap:6px; background:rgba(255,255,255,0.12); padding:4px 10px; border-radius:10px;">
+    <a class="home-link" href="index.html" style="margin-bottom:12px;">← 메인 페이지</a>
+  </div>
+  <div class="header-main-row">
+    <div style="display:flex; flex-wrap:wrap; align-items:center; gap:10px;">
+      <h1>🏸 배드민턴 월례모임 대진표 프로그램</h1>
+      <div id="headerExportBar" class="admin-only-control" style="display:flex; flex-wrap:wrap; align-items:center; gap:6px; background:rgba(255,255,255,0.12); padding:4px 10px; border-radius:10px;">
       <span style="font-size:0.8rem; font-weight:700; color:#dce8e1; margin-right:2px;">📦 데이터 내보내기:</span>
       <button type="button" id="topBtnExportMembers" onclick="exportMembersExcel()" class="btn btn-primary btn-sm">📤 회원 (.xlsx)</button>
       <button type="button" id="topBtnExportScores" onclick="exportScoresExcel()" class="btn btn-accent btn-sm">📤 게임결과 (.xlsx)</button>
       <button type="button" id="topBtnExportJson" onclick="exportFullStateJson()" class="btn btn-outline btn-sm">📤 전체백업 (.json)</button>
       <button type="button" id="topBtnExportHtml" onclick="exportHtmlFile()" class="btn btn-accent btn-sm">🌐 HTML (.html)</button>
+      </div>
     </div>
+    <div class="save-badge" id="saveStatus">💾 모든 선택 내용 자동 저장됨</div>
   </div>
-  <div class="save-badge" id="saveStatus">💾 모든 선택 내용 자동 저장됨</div>
+  </div>
 </header>
 
 <div class="tabs">
-  <button class="tab-btn active" onclick="switchTab('game', this)">1. 출석 및 대진 설정</button>
-  <button class="tab-btn" onclick="switchTab('result', this)">2. 생성된 대진표</button>
-  <button class="tab-btn" onclick="switchTab('scores', this)">3. 게임 결과</button>
-  <button class="tab-btn" onclick="switchTab('members', this)">4. 회원(기준정보) 관리</button>
+  <button class="tab-btn active" onclick="switchTab('game', this)">📝 출석 및 대진 설정</button>
+  <button class="tab-btn" onclick="switchTab('result', this)">🏸 생성된 대진표</button>
+  <button class="tab-btn" onclick="switchTab('scores', this)">🏆 게임 결과</button>
+  <button class="tab-btn" onclick="switchTab('members', this)">👥 회원(기준정보) 관리</button>
 </div>
 
 <div id="cloudSyncBar" class="cloud-sync-bar">
-  <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+  <div class="cloud-sync-status-row">
     <span id="roleStatusBadge" class="cloud-status-pill cloud-status-viewer">🔒 읽기 전용 모드 (일반 회원)</span>
     <span id="cloudSyncMsg" style="font-size:0.82rem; color:#53655f;">화면 준비 후 구글 동기화가 자동으로 시작됩니다.</span>
     <span id="lastRefreshTimeBadge" class="badge badge-score" style="font-size:0.78rem;">🕒 자동갱신: 대기 중</span>
   </div>
-  <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+  <div class="cloud-sync-actions">
     <button type="button" class="btn btn-primary btn-sm" id="btnStartGoogleSync" onclick="startGoogleSyncAndAutoRefresh()">☁️ 구글 동기화</button>
     <button type="button" class="btn btn-warn btn-sm" id="btnStopGoogleSync" onclick="stopGoogleAutoRefresh()">⏹️ 멈추기</button>
     <button type="button" class="btn btn-outline btn-sm admin-only-control" onclick="syncFromGoogleSheet(false)">☁️ 드라이브 불러오기</button>

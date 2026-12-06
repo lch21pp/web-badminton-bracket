@@ -394,10 +394,11 @@
     .game-navigation .button:disabled { cursor: not-allowed; opacity: 0.5; }
     .game-slot-actions { margin-top: 10px; }
     .game-slot-actions .button { width: 100%; }
-    .game-result-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .game-result-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
     .game-result-actions .button { width: 100%; }
     .team-a-win { border-color: #2563eb; background: #e9f5ed; color: #1d4ed8; }
     .team-b-win { border-color: #ea580c; background: #fff7ed; color: #c2410c; }
+    .winner-unrecorded { border-color: #94a3b8; background: #f4f7f3; color: #475569; }
     .game-slot-actions.challenge-actions { display: flex; justify-content: flex-end; }
     .game-slot-actions .challenge-button { width: auto; min-height: 30px; padding: 4px 10px; font-size: 0.76rem; }
     .game-slot {
@@ -670,15 +671,17 @@
     .matchup-mobile-none { color: #94a3b8; font-size: 0.76rem; }
     .matchup-mobile-hint { display: none; margin: 0 0 8px; color: #61736d; font-size: 0.76rem; }
 
-    @media (max-width: 560px) {
+    @media (max-width: 640px) {
       header { padding: 18px 16px; }
-      main { width: calc(100% - 20px); margin-top: 12px; }
+      main { width: calc(100% - 24px); margin-top: 12px; }
+      header h1 { font-size: 1.3rem; line-height: 1.35; }
       .card { padding: 14px; }
       .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
       .stat { padding: 10px 6px; }
       .member-grid { grid-template-columns: 1fr; }
       .tabs { gap: 4px; }
       .tab-button { min-height: 36px; padding: 6px 8px; font-size: 0.76rem; }
+      .tab-button { min-height: 40px; }
       .sync-bar > .button { width: 100%; }
       .sync-info { width: 100%; min-width: 0; flex-wrap: nowrap; justify-content: space-between; gap: 6px; }
       .sync-info .status-line { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.78rem; }
@@ -686,12 +689,16 @@
       #addGuestButton { width: 100%; }
       .bracket-heading { flex-direction: column; }
       .court-selection-control { width: 100%; }
+      .court-checkboxes { flex-wrap: wrap; }
+      input, select, textarea { max-width: 100%; }
+      .toolbar, .filter-row { min-width: 0; }
+      .card-title { align-items: flex-start; }
       .manual-player-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .manual-count-field { grid-template-columns: 1fr; gap: 4px; }
       .manual-game-actions { align-items: stretch; flex-direction: column; }
       .manual-game-actions .button { width: 100%; }
-      .game-result-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .game-result-actions .button { padding: 7px 6px; font-size: 0.82rem; }
+      .game-result-actions { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+      .game-result-actions .button { min-width: 0; padding: 7px 4px; font-size: 0.76rem; }
       .matchup-delete-actions .button { width: 100%; }
       .win-rate-row { grid-template-columns: 1fr auto; gap: 7px 10px; }
       .win-rate-bar { grid-column: 1 / -1; grid-row: 2; }
@@ -699,6 +706,7 @@
       .matchup-radial-person { width: 82px; font-size: 0.65rem; }
       .matchup-radial-person.center { width: 104px; }
       .matchup-mobile-hint { display: block; }
+      .contact-footer { margin-top: 18px; padding: 16px; }
     }
   
   .contact-footer {
@@ -868,6 +876,7 @@
           <span><i class="matchup-dot opponent" aria-hidden="true"></i>상대팀</span>
         </div>
         <p class="matchup-mobile-hint">스마트폰에서는 겹치지 않도록 매칭 관계를 목록으로 표시합니다.</p>
+        <p class="notice">완료 처리한 게임은 승리팀 미등록 상태여도 이 매칭결과에 표시됩니다.</p>
         <div id="matchupChart" class="matchup-scroll" aria-live="polite"></div>
         <div id="matchupSummary" class="matchup-summary"></div>
         <div class="matchup-delete-actions">
@@ -892,7 +901,7 @@
             </select>
           </div>
         </div>
-        <p class="notice">승리 팀을 기록한 완료 게임만 집계합니다. 승률과 함께 경기 수를 표시해 조합별 표본을 확인할 수 있습니다.</p>
+        <p class="notice">승리 팀을 기록한 완료 게임만 집계합니다. 승리팀을 미등록한 경기는 승률에서 제외되지만 매칭결과에는 표시됩니다. 승률과 함께 경기 수를 표시해 조합별 표본을 확인할 수 있습니다.</p>
         <div id="winRateSummary" class="win-rate-summary" role="status" aria-live="polite"></div>
         <div id="winRateList" class="win-rate-list" aria-live="polite"></div>
       </div>
@@ -994,7 +1003,7 @@
       attendanceEvents: {},
       dailyGames: [],
       manualGameSettings: { priorityPlayerIds: [], partnerIds: [], partnerScope: '' },
-      courtNumbers: [1],
+      courtNumbers: [2],
       pendingIds: new Set(),
       isGuestMutation: false,
       isGameMutation: false,
@@ -1304,14 +1313,15 @@
         actions.className = 'game-slot-actions game-result-actions';
         [
           { team: 0, label: '팀 A 승리', className: 'team-a-win' },
-          { team: 1, label: '팀 B 승리', className: 'team-b-win' }
+          { team: 1, label: '팀 B 승리', className: 'team-b-win' },
+          { team: null, label: '미등록', className: 'winner-unrecorded' }
         ].forEach(result => {
           const button = document.createElement('button');
           button.type = 'button';
           button.className = `button ${result.className}`;
           button.textContent = result.label;
           button.disabled = !isTodaySelected() || state.isGameMutation || gamePlayers.length !== 4;
-          button.setAttribute('aria-label', `${title} ${result.label}로 완료`);
+          button.setAttribute('aria-label', `${title} ${result.team === null ? '승리팀 미등록' : result.label}으로 완료`);
           button.addEventListener('click', () => changeDailyGame('advance', game.gameNo, result.team));
           actions.appendChild(button);
         });
@@ -2699,7 +2709,7 @@
           }
           state.courtNumbers = Array.from({ length: Math.min(courtCount, 4) }, (_, index) => index + 1);
         } else {
-          state.courtNumbers = [1];
+          state.courtNumbers = [2];
         }
         const memberIds = new Set(state.members.map(member => member.id));
         state.checkedInIds = new Set(
@@ -2906,8 +2916,8 @@
       if (typeof isApplied === 'function' && !isApplied(result)) {
         const snapshot = await fetchAttendanceSnapshot(request.date);
         if (isApplied(snapshot)) return null;
-        if (request.action === 'advanceGame' && [0, 1].includes(Number(request.winnerTeam))) {
-          throw new Error('승리 팀 기록 기능이 서버에 반영되지 않았습니다. GoogleAppsScript_일일출석.gs를 업데이트하고 웹 앱을 새 버전으로 배포해주세요.');
+        if (request.action === 'advanceGame') {
+          throw new Error('승리팀 선택 또는 미등록 처리가 서버에 반영되지 않았습니다. GoogleAppsScript_일일출석.gs를 업데이트하고 웹 앱을 새 버전으로 배포해주세요.');
         }
         throw new Error('대진 변경 결과가 서버에 반영되지 않았습니다. 새로고침 후 다시 시도해주세요.');
       }
@@ -2942,7 +2952,7 @@
           date: dateInput.value,
           requestId: requestId,
           expectedCurrentGameNo: currentGame.gameNo,
-          winnerTeam: winnerTeam
+          winnerTeam: winnerTeam === null ? 'unrecorded' : winnerTeam
         }
         : {
           action: 'undoGameAdvance',
@@ -2969,7 +2979,9 @@
         state.bracketNeedsScroll = true;
         await refreshAttendanceAfterUserChange();
         setStatus(action === 'advance'
-          ? `${currentGame.gameNo}게임 팀 ${winnerTeam === 0 ? 'A' : 'B'} 승리로 기록했습니다.`
+          ? winnerTeam === null
+            ? `${currentGame.gameNo}게임을 승리팀 미등록으로 완료했습니다.`
+            : `${currentGame.gameNo}게임 팀 ${winnerTeam === 0 ? 'A' : 'B'} 승리로 기록했습니다.`
           : '이전 게임으로 되돌렸습니다.', 'success');
       } catch (error) {
         setStatus(error.message || '게임 진행을 변경하지 못했습니다.', 'error');
