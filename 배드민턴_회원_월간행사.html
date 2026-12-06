@@ -1,3 +1,4 @@
+<!-- 원작자: lch21pp@gmail.com | MIT License: LICENSE -->
 <!DOCTYPE html>
 <html lang="ko">
 <head>
@@ -7,31 +8,31 @@
 <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
 <style>
   :root {
-    --primary: #1e40af;
-    --primary-light: #dbeafe;
-    --primary-dark: #1e3a8a;
-    --accent: #059669;
+    --primary: #176b50;
+    --primary-light: #e9f5ed;
+    --primary-dark: #10513d;
+    --accent: #23845e;
     --accent-light: #d1fae5;
     --danger: #dc2626;
     --danger-light: #fee2e2;
     --warn: #d97706;
     --warn-light: #fef3c7;
-    --bg: #f1f5f9;
+    --bg: #f4f7f3;
     --card: #ffffff;
-    --text: #0f172a;
-    --muted: #64748b;
-    --border: #cbd5e1;
+    --text: #19332c;
+    --muted: #61736d;
+    --border: #dce8e1;
   }
   * { box-sizing: border-box; }
   body {
     margin: 0;
-    font-family: 'Pretendard', 'Malgun Gothic', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans KR', 'Malgun Gothic', sans-serif;
     background: var(--bg);
     color: var(--text);
     line-height: 1.5;
   }
   header {
-    background: linear-gradient(135deg, #1e3a8a, #1d4ed8);
+    background: linear-gradient(135deg, #10513d, #176b50);
     color: white;
     padding: 16px 24px;
     display: flex;
@@ -54,6 +55,21 @@
     padding: 4px 10px;
     border-radius: 999px;
   }
+  .home-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 12px;
+    color: #fff;
+    border: 1px solid #ffffff70;
+    border-radius: 999px;
+    background: #ffffff18;
+    font-size: .9rem;
+    font-weight: 700;
+    text-decoration: none;
+  }
+  .home-link:hover, .home-link:focus-visible { background: #ffffff30; }
+  @media print { .home-link { display: none !important; } }
   .tabs {
     display: flex;
     background: white;
@@ -89,10 +105,10 @@
   .panel.active { display: block; }
   .card {
     background: var(--card);
-    border-radius: 12px;
+    border-radius: 16px;
     padding: 20px;
     box-shadow: 0 1px 4px rgba(15, 23, 42, 0.06);
-    border: 1px solid #e2e8f0;
+    border: 1px solid #dce8e1;
     margin-bottom: 18px;
   }
   .card-title {
@@ -157,11 +173,11 @@
   }
   th, td {
     padding: 10px 8px;
-    border-bottom: 1px solid #e2e8f0;
+    border-bottom: 1px solid #dce8e1;
     text-align: center;
   }
   th {
-    background: #f8fafc;
+    background: #f4f7f3;
     font-weight: 700;
     color: #334155;
   }
@@ -172,11 +188,11 @@
     white-space: nowrap;
   }
   th.sortable-th:hover {
-    background: #e2e8f0;
+    background: #dce8e1;
     color: var(--primary);
   }
   th.sortable-th.active-sort {
-    background: #eff6ff;
+    background: #e9f5ed;
     color: var(--primary);
   }
   .sort-arrow {
@@ -196,10 +212,10 @@
     font-size: 0.78rem;
     font-weight: 700;
   }
-  .badge-m { background: #dbeafe; color: #1e40af; }
+  .badge-m { background: #e9f5ed; color: #176b50; }
   .badge-f { background: #fce7f3; color: #9d174d; }
   .badge-guest { background: #fef3c7; color: #92400e; }
-  .badge-score { background: #e2e8f0; color: #1e293b; }
+  .badge-score { background: #dce8e1; color: #19332c; }
 
   .attend-grid {
     display: grid;
@@ -207,7 +223,7 @@
     gap: 10px;
   }
   .member-chip {
-    border: 2px solid #e2e8f0;
+    border: 2px solid #dce8e1;
     border-radius: 10px;
     padding: 10px 12px;
     cursor: pointer;
@@ -220,7 +236,7 @@
   }
   .member-chip.checked {
     border-color: var(--primary);
-    background: #eff6ff;
+    background: #e9f5ed;
   }
   .member-chip.guest-chip {
     border-style: dashed;
@@ -260,7 +276,7 @@
     border: 1px solid var(--border);
     border-radius: 10px;
     padding: 14px;
-    background: #f8fafc;
+    background: #f4f7f3;
   }
   .court-box h4 {
     margin: 0 0 10px;
@@ -273,7 +289,7 @@
     display: flex;
     flex-wrap: wrap;
     gap: 14px;
-    background: #eff6ff;
+    background: #e9f5ed;
     border: 1px solid #bfdbfe;
     padding: 12px 16px;
     border-radius: 10px;
@@ -285,14 +301,14 @@
 
   /* Bracket Result */
   .court-result-card {
-    border: 2px solid #cbd5e1;
+    border: 2px solid #dce8e1;
     border-radius: 12px;
     margin-bottom: 22px;
     overflow: hidden;
     background: white;
   }
   .court-result-header {
-    background: #1e293b;
+    background: #19332c;
     color: white;
     padding: 12px 18px;
     display: flex;
@@ -302,9 +318,9 @@
     gap: 8px;
   }
   .team-list-bar {
-    background: #f8fafc;
+    background: #f4f7f3;
     padding: 10px 16px;
-    border-bottom: 1px solid #e2e8f0;
+    border-bottom: 1px solid #dce8e1;
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
@@ -312,12 +328,12 @@
   }
   .team-pill {
     background: white;
-    border: 1px solid #cbd5e1;
+    border: 1px solid #dce8e1;
     border-radius: 8px;
     padding: 4px 10px;
     font-weight: 600;
   }
-  .round-table th { background: #f1f5f9; }
+  .round-table th { background: #f4f7f3; }
   .match-vs {
     display: flex;
     justify-content: center;
@@ -326,8 +342,8 @@
     flex-wrap: wrap;
   }
   .team-side {
-    background: #f8fafc;
-    border: 1px solid #cbd5e1;
+    background: #f4f7f3;
+    border: 1px solid #dce8e1;
     border-radius: 8px;
     padding: 6px 12px;
     min-width: 170px;
@@ -371,7 +387,7 @@
   }
 
   .info-box {
-    background: #f8fafc;
+    background: #f4f7f3;
     border-left: 4px solid var(--primary);
     padding: 10px 14px;
     font-size: 0.85rem;
@@ -387,7 +403,7 @@
     body.printing-scores #panel-scores { display: block !important; }
     body { background: white; font-size: 12px; }
     .container { max-width: 100%; margin: 0; padding: 0; }
-    .court-result-card { break-inside: avoid; border: 1px solid #64748b; margin-bottom: 14px; }
+    .court-result-card { break-inside: avoid; border: 1px solid #61736d; margin-bottom: 14px; }
     .team-list-bar { background: #ffffff; }
     .team-pill { border: none; padding: 2px 6px 2px 0; }
   }
@@ -412,7 +428,7 @@
     box-shadow: 0 20px 40px rgba(0,0,0,0.25);
   }
   .blank-sheet-modal h3 { margin: 0 0 10px; font-size: 1.12rem; }
-  .blank-sheet-modal p { margin: 0 0 16px; color: #475569; font-size: 0.9rem; }
+  .blank-sheet-modal p { margin: 0 0 16px; color: #53655f; font-size: 0.9rem; }
 
   #blankFormPrintArea { display: none; }
 
@@ -430,7 +446,7 @@
     break-after: auto;
   }
   .blank-court-sheet {
-    border: 1.8px solid #1e293b;
+    border: 1.8px solid #19332c;
     border-radius: 7px;
     padding: 9px 12px;
     background: #ffffff;
@@ -453,12 +469,12 @@
     gap: 14px;
     font-size: 0.8rem;
     margin-bottom: 6px;
-    color: #1e293b;
+    color: #19332c;
   }
   .write-line {
     display: inline-block;
     min-width: 85px;
-    border-bottom: 1.2px solid #475569;
+    border-bottom: 1.2px solid #53655f;
     height: 14px;
     vertical-align: bottom;
   }
@@ -469,13 +485,13 @@
   }
   .blank-grid-table th,
   .blank-grid-table td {
-    border: 1px solid #475569;
+    border: 1px solid #53655f;
     padding: 4px 5px;
     text-align: center;
     height: 24px;
   }
   .blank-grid-table th {
-    background: #f1f5f9;
+    background: #f4f7f3;
     font-weight: 700;
     height: 24px;
   }
@@ -564,14 +580,14 @@
 
 
   .score-court-card {
-    border: 2px solid #cbd5e1;
+    border: 2px solid #dce8e1;
     border-radius: 12px;
     background: #ffffff;
     margin-bottom: 20px;
     overflow: hidden;
   }
   .score-court-header {
-    background: #0f172a;
+    background: #19332c;
     color: #ffffff;
     padding: 12px 18px;
     display: flex;
@@ -593,7 +609,7 @@
   .score-input:focus {
     outline: none;
     border-color: var(--primary);
-    background: #eff6ff;
+    background: #e9f5ed;
   }
   .win-pill {
     display: inline-block;
@@ -602,20 +618,20 @@
     font-size: 0.78rem;
     font-weight: 700;
   }
-  .win-a { background: #dbeafe; color: #1e40af; }
+  .win-a { background: #e9f5ed; color: #176b50; }
   .win-b { background: #dcfce7; color: #166534; }
   .win-draw { background: #fef3c7; color: #92400e; }
-  .win-none { background: #f1f5f9; color: #64748b; }
+  .win-none { background: #f4f7f3; color: #61736d; }
   .standings-box {
-    background: #f8fafc;
-    border-top: 1.5px solid #e2e8f0;
+    background: #f4f7f3;
+    border-top: 1.5px solid #dce8e1;
     padding: 14px 18px;
   }
   .standings-title {
     font-weight: 800;
     font-size: 0.95rem;
     margin-bottom: 8px;
-    color: #1e293b;
+    color: #19332c;
   }
   .rank-1 {
     background: #fef9c3;
@@ -623,7 +639,7 @@
   }
 
   .inline-edit-row td {
-    background: #eff6ff;
+    background: #e9f5ed;
     padding: 10px 8px;
     border-bottom: 2px solid var(--primary);
   }
@@ -653,7 +669,7 @@
 
   .cloud-sync-bar {
     background: #ffffff;
-    border-bottom: 1.5px solid #cbd5e1;
+    border-bottom: 1.5px solid #dce8e1;
     padding: 9px 20px;
     display: flex;
     flex-wrap: wrap;
@@ -671,9 +687,9 @@
     font-weight: 700;
   }
   .cloud-status-viewer {
-    background: #f1f5f9;
+    background: #f4f7f3;
     color: #334155;
-    border: 1px solid #cbd5e1;
+    border: 1px solid #dce8e1;
   }
   .cloud-status-admin {
     background: #dcfce7;
@@ -714,7 +730,7 @@
   }
   .empty-drive-card {
     background: #ffffff;
-    border: 2px solid #cbd5e1;
+    border: 2px solid #dce8e1;
     border-radius: 14px;
     padding: 28px 24px;
     text-align: center;
@@ -723,12 +739,12 @@
   .empty-drive-card h2 {
     margin: 0 0 10px;
     font-size: 1.22rem;
-    color: #0f172a;
+    color: #19332c;
   }
   .empty-drive-card p {
     margin: 0 auto 20px;
     max-width: 640px;
-    color: #475569;
+    color: #53655f;
     font-size: 0.94rem;
   }
   .empty-drive-actions {
@@ -738,15 +754,32 @@
     gap: 10px;
   }
 
+
+  .contact-footer {
+    margin: 28px auto 0;
+    padding: 18px 22px;
+    color: #61736d;
+    background: #ffffffb8;
+    border: 1px solid #dce8e1;
+    border-radius: 16px;
+    font-size: .92rem;
+    line-height: 1.65;
+    text-align: center;
+  }
+  .contact-footer p { margin: 2px 0; }
+  .contact-footer strong { color: #19332c; }
+  .contact-footer a { color: #176b50; font-weight: 700; }
+  @media print { .contact-footer { display: none !important; } }
 </style>
 </head>
 <body>
 
 <header>
   <div style="display:flex; flex-wrap:wrap; align-items:center; gap:10px;">
+    <a class="home-link" href="index.html">← 메인 페이지</a>
     <h1>🏸 배드민턴 월례모임 대진표 프로그램</h1>
     <div id="headerExportBar" class="admin-only-control" style="display:flex; flex-wrap:wrap; align-items:center; gap:6px; background:rgba(255,255,255,0.12); padding:4px 10px; border-radius:10px;">
-      <span style="font-size:0.8rem; font-weight:700; color:#e2e8f0; margin-right:2px;">📦 데이터 내보내기:</span>
+      <span style="font-size:0.8rem; font-weight:700; color:#dce8e1; margin-right:2px;">📦 데이터 내보내기:</span>
       <button type="button" id="topBtnExportMembers" onclick="exportMembersExcel()" class="btn btn-primary btn-sm">📤 회원 (.xlsx)</button>
       <button type="button" id="topBtnExportScores" onclick="exportScoresExcel()" class="btn btn-accent btn-sm">📤 게임결과 (.xlsx)</button>
       <button type="button" id="topBtnExportJson" onclick="exportFullStateJson()" class="btn btn-outline btn-sm">📤 전체백업 (.json)</button>
@@ -766,7 +799,7 @@
 <div id="cloudSyncBar" class="cloud-sync-bar">
   <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
     <span id="roleStatusBadge" class="cloud-status-pill cloud-status-viewer">🔒 읽기 전용 모드 (일반 회원)</span>
-    <span id="cloudSyncMsg" style="font-size:0.82rem; color:#475569;">화면 준비 후 구글 동기화가 자동으로 시작됩니다.</span>
+    <span id="cloudSyncMsg" style="font-size:0.82rem; color:#53655f;">화면 준비 후 구글 동기화가 자동으로 시작됩니다.</span>
     <span id="lastRefreshTimeBadge" class="badge badge-score" style="font-size:0.78rem;">🕒 자동갱신: 대기 중</span>
   </div>
   <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
@@ -910,7 +943,7 @@
         </div>
       </div>
       <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-        <div class="admin-only-control" style="display:inline-flex; align-items:center; gap:6px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; padding:4px 10px;">
+        <div class="admin-only-control" style="display:inline-flex; align-items:center; gap:6px; background:#f4f7f3; border:1px solid #dce8e1; border-radius:8px; padding:4px 10px;">
           <label for="maxScoreSelect" style="font-size:0.84rem; font-weight:700; color:#334155;">최대 점수:</label>
           <select id="maxScoreSelect" style="padding:5px 8px; font-size:0.85rem; font-weight:700;">
             <!-- 15 ~ 35 옵션 자동 생성 -->
@@ -955,7 +988,7 @@
       </div>
 
       <!-- 회원 추가/수정 폼 -->
-      <div id="memberAddFormRow" class="form-row" style="background:#f8fafc; padding:12px; border-radius:10px; border:1px solid #e2e8f0;">
+      <div id="memberAddFormRow" class="form-row" style="background:#f4f7f3; padding:12px; border-radius:10px; border:1px solid #dce8e1;">
         <input type="hidden" id="editMemberId" value="" />
         <div class="form-group">
           <label>이름</label>
@@ -1023,7 +1056,7 @@
         <div class="form-group admin-only-control">
           <label>생년월일</label>
           <input type="date" id="mBirthDate" onchange="updateMemberBirthYearPreview()" />
-          <small style="color:#64748b;">입력하면 출생연도가 자동 계산됩니다.</small>
+          <small style="color:#61736d;">입력하면 출생연도가 자동 계산됩니다.</small>
         </div>
         <div class="form-group admin-only-control">
           <label>가입현황</label>
@@ -1168,7 +1201,7 @@
     </div>
     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:16px;">
       <button type="button" class="btn btn-outline btn-sm" onclick="copyAppsScriptTemplate()">📋 Apps Script 코드 복사</button>
-      <span style="font-size:0.78rem; color:#64748b;">영역별 저장 시트와 인증 시트를 자동 생성합니다.</span>
+      <span style="font-size:0.78rem; color:#61736d;">영역별 저장 시트와 인증 시트를 자동 생성합니다.</span>
     </div>
     <div class="modal-actions">
       <button class="btn btn-outline" onclick="closeCloudSettingsModal()">닫기</button>
@@ -1994,7 +2027,7 @@ function renderBracket() {
           <div>
             <strong style="font-size:1.1rem;">🏟️ ${c.id}번 코트</strong>
             <span style="margin-left:10px; background:#3b82f6; padding:3px 9px; border-radius:6px; font-size:0.85rem;">${c.type}</span>
-            <span style="margin-left:6px; background:#475569; padding:3px 9px; border-radius:6px; font-size:0.85rem;">실력 레벨 ${c.level}</span>
+            <span style="margin-left:6px; background:#53655f; padding:3px 9px; border-radius:6px; font-size:0.85rem;">실력 레벨 ${c.level}</span>
             <span style="margin-left:6px; background:#059669; padding:3px 9px; border-radius:6px; font-size:0.85rem;">팀당 ${(() => {
               if (!cItem.teams || cItem.teams.length === 0 || !cItem.rounds || cItem.rounds.length === 0) return 0;
               const counts = new Map();
@@ -2009,7 +2042,7 @@ function renderBracket() {
               return minG === maxG ? minG : `${minG}~${maxG}`;
             })()}게임</span>
           </div>
-          <div style="font-size:0.85rem; color:#cbd5e1;">배정 인원: ${cItem.players.length}명 (${cItem.teams.length}팀)</div>
+          <div style="font-size:0.85rem; color:#dce8e1;">배정 인원: ${cItem.players.length}명 (${cItem.teams.length}팀)</div>
         </div>
         <div class="team-list-bar">
           <strong style="align-self:center; margin-right:4px;">📌 고정 파트너:</strong>
@@ -3063,7 +3096,7 @@ function renderScoresTab() {
               oninput="updateMatchScore(${c.id}, ${r.round}, 'a', this.value, false)"
               onblur="updateMatchScore(${c.id}, ${r.round}, 'a', this.value, true)" />
           </td>
-          <td style="font-weight:800; color:#64748b;">:</td>
+          <td style="font-weight:800; color:#61736d;">:</td>
           <td>
             <input type="number" id="scoreInput_c${c.id}_r${r.round}_b" min="0" max="${maxAllowed}" class="score-input" value="${sc.b === '' ? '' : Math.min(maxAllowed, Math.max(0, Number(sc.b)))}"
               oninput="updateMatchScore(${c.id}, ${r.round}, 'b', this.value, false)"
@@ -3099,9 +3132,9 @@ function renderScoresTab() {
           <div>
             <strong style="font-size:1.08rem;">🏟️ ${c.id}코트</strong>
             <span style="margin-left:10px; background:#2563eb; padding:3px 9px; border-radius:6px; font-size:0.82rem;">${c.type}</span>
-            <span style="margin-left:6px; background:#475569; padding:3px 9px; border-radius:6px; font-size:0.82rem;">레벨 ${c.level}</span>
+            <span style="margin-left:6px; background:#53655f; padding:3px 9px; border-radius:6px; font-size:0.82rem;">레벨 ${c.level}</span>
           </div>
-          <div style="font-size:0.85rem; color:#e2e8f0;">${cItem.teams.length}팀 · ${cItem.rounds.length}게임</div>
+          <div style="font-size:0.85rem; color:#dce8e1;">${cItem.teams.length}팀 · ${cItem.rounds.length}게임</div>
         </div>
         <div style="overflow-x:auto;">
           <table>
@@ -5008,5 +5041,11 @@ function printBlankFormSheet() {
   }, 300);
 }
 </script>
+
+<footer class="contact-footer" aria-label="문의 및 후원 안내">
+  <p><strong>문의 및 후원</strong></p>
+  <p>문의 및 후원은 <a href="mailto:lch21pp@gmail.com">lch21pp@gmail.com</a>으로 연락해 주세요.</p>
+  <p>후원도 환영합니다. 계좌번호는 이메일로 문의해 주시면 안내해 드립니다.</p>
+</footer>
 </body>
 </html>

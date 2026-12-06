@@ -1,0 +1,147 @@
+<!-- 원작자: lch21pp@gmail.com | MIT License: LICENSE -->
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f7f3">
+  <title>배드민턴 클럽 운영 도구</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #19332c;
+      --muted: #61736d;
+      --green: #176b50;
+      --green-dark: #10513d;
+      --line: #dce8e1;
+      --surface: #fff;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      padding: 48px 20px;
+      display: grid;
+      place-items: center;
+      color: var(--ink);
+      background: radial-gradient(ellipse at 50% 0%, #e5f2e9 0, #f4f7f3 55%, #f7f8f6 100%);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans KR", "Malgun Gothic", sans-serif;
+    }
+    main { width: min(100%, 900px); }
+    header { margin-bottom: 30px; text-align: center; }
+    .eyebrow {
+      margin: 0 0 10px;
+      color: var(--green);
+      font-size: .8rem;
+      font-weight: 800;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+    }
+    h1 { margin: 0; font-size: clamp(2rem, 6vw, 3.2rem); letter-spacing: -.045em; }
+    .subtitle { margin: 12px 0 0; color: var(--muted); font-size: 1.05rem; }
+    .cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+    .card {
+      position: relative;
+      min-height: 250px;
+      padding: 26px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      color: inherit;
+      text-decoration: none;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      box-shadow: 0 12px 32px #183b2b0d;
+      transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+    }
+    .card:hover, .card:focus-visible {
+      transform: translateY(-4px);
+      border-color: #9bcab2;
+      box-shadow: 0 18px 40px #183b2b18;
+      outline: none;
+    }
+    .icon {
+      width: 54px; height: 54px;
+      display: grid; place-items: center;
+      margin-bottom: 20px;
+      border-radius: 17px;
+      background: #e9f5ed;
+      font-size: 1.8rem;
+    }
+    .card h2 { margin: 0; font-size: 1.35rem; }
+    .card p { margin: 10px 0 25px; color: var(--muted); line-height: 1.65; }
+    .action { margin-top: auto; color: var(--green); font-weight: 800; }
+    .action span { display: inline-block; margin-left: 5px; transition: transform .18s ease; }
+    .card:hover .action span { transform: translateX(4px); }
+    .purpose {
+      margin-top: 24px;
+      padding: 20px 24px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: #ffffffa8;
+      color: var(--muted);
+      line-height: 1.7;
+      text-align: center;
+    }
+    .purpose strong { color: var(--ink); }
+    @media (max-width: 620px) {
+      body { padding: 32px 16px; }
+      .cards { grid-template-columns: 1fr; gap: 14px; }
+      .card { min-height: 215px; padding: 22px; }
+      header { margin-bottom: 24px; }
+      .purpose { padding: 17px; text-align: left; }
+    }
+
+    .contact-footer {
+      margin: 28px auto 0;
+      padding: 18px 22px;
+      color: #61736d;
+      background: #ffffffb8;
+      border: 1px solid #dce8e1;
+      border-radius: 16px;
+      font-size: .92rem;
+      line-height: 1.65;
+      text-align: center;
+    }
+    .contact-footer p { margin: 2px 0; }
+    .contact-footer strong { color: #19332c; }
+    .contact-footer a { color: #176b50; font-weight: 700; }
+    @media print { .contact-footer { display: none !important; } }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <p class="eyebrow">Badminton Club</p>
+      <h1>배드민턴 클럽 운영 도구</h1>
+      <p class="subtitle">필요한 업무를 선택해 시작하세요.</p>
+    </header>
+
+    <section class="cards" aria-label="운영 도구 선택">
+      <a class="card" href="배드민턴_회원_월간행사.html">
+        <span class="icon" aria-hidden="true">🏸</span>
+        <h2>월례모임 대진표</h2>
+        <p>회원과 출석자를 관리하고, 코트별 경기 대진을 만들어요.</p>
+        <span class="action">대진표 도구 열기 <span aria-hidden="true">→</span></span>
+      </a>
+      <a class="card" href="일일_출석_매칭.html">
+        <span class="icon" aria-hidden="true">📋</span>
+        <h2>일일 출석 및 매칭</h2>
+        <p>오늘의 출석을 기록하고, 대기 게임과 코트 진행을 관리해요.</p>
+        <span class="action">출석 도구 열기 <span aria-hidden="true">→</span></span>
+      </a>
+    </section>
+
+    <aside class="purpose">
+      <strong>이 페이지의 목적</strong><br>
+      클럽 운영에 필요한 두 가지 도구를 한곳에서 빠르게 찾아가도록 모았습니다. 월례모임 준비에는 대진표 도구를, 평소 운동일에는 일일 출석 및 매칭 도구를 이용하세요.
+    </aside>
+  <footer class="contact-footer" aria-label="문의 및 후원 안내">
+  <p><strong>문의 및 후원</strong></p>
+  <p>문의 및 후원은 <a href="mailto:lch21pp@gmail.com">lch21pp@gmail.com</a>으로 연락해 주세요.</p>
+  <p>후원도 환영합니다. 계좌번호는 이메일로 문의해 주시면 안내해 드립니다.</p>
+</footer>
+  </main>
+</body>
+</html>
